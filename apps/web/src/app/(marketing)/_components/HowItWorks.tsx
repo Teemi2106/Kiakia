@@ -43,7 +43,7 @@ export function HowItWorks() {
             <p className="mt-5 max-w-xl font-inter text-lg leading-8 text-kk-cocoa">
               From the moment you check out to the moment your order arrives, every detail is
               thoughtfully coordinated. Enjoy a seamless delivery experience, with a clear view of
-              your order's journey from start to finish.
+              your order&apos;s journey from start to finish.
             </p>
           </div>
         </Reveal>

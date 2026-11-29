@@ -29,6 +29,7 @@ export const metadata: Metadata = {
 
 export default async function MarketingHome() {
   const account = await getMarketingAccount();
+  // eslint-disable-next-line react-hooks/purity -- Seed the server-rendered countdown with the current time; the client keeps it current.
   const now = Date.now();
 
   return (

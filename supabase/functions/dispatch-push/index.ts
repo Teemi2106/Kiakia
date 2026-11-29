@@ -10,15 +10,10 @@
 //
 // TRUST BOUNDARY: unlike monnify-webhook (public, HMAC-verified,
 // verify_jwt = false), this function has no override in
-// supabase/config.toml, so it keeps the platform default: `verify_jwt =
-// true`. Only a caller presenting a valid Supabase JWT can reach it, and
-// the only caller that ever does is migration 0062's trigger, which
-// authenticates as the service-role key it reads from Vault (see that
-// migration's header for the one-time secret setup this depends on). A
-// rider's own JWT would also pass verify_jwt, but there is no
-// authenticated-reachable path that lets a rider invoke this directly —
-// it is not exposed anywhere in the client SDK's surface the way an RPC
-// is.
+// supabase/config.toml, so the gateway also requires a valid JWT. That check
+// alone accepts any signed-in user, so this handler additionally requires
+// the exact service-role bearer that migration 0062's trigger reads from
+// Vault. No user JWT may reach the privileged reads or push provider.
 //
 // This function trusts its own request body's {order_id, rider_id} without
 // re-deriving them from anything — reasonable ONLY because the caller is
@@ -35,12 +30,15 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { buildOfferPushMessages, deadTokensFrom, sendExpoPushMessages } from "../_shared/expo.ts";
+import { readServiceRoleJsonBody } from "../_shared/internal-http.ts";
 
 // Auto-injected into every deployed Edge Function by the platform — not set
 // via `supabase secrets set`, same as monnify-webhook's own copy of these
 // two.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface RequestBody {
   order_id?: string;
@@ -48,16 +46,18 @@ interface RequestBody {
 }
 
 Deno.serve(async (req: Request) => {
-  let body: RequestBody;
-  try {
-    body = (await req.json()) as RequestBody;
-  } catch {
+  if (req.method !== "POST") return Response.json({ error: "method not allowed" }, { status: 405 });
+
+  const bodyResult = await readServiceRoleJsonBody(req, SUPABASE_SERVICE_ROLE_KEY, MAX_REQUEST_BODY_BYTES);
+  if (!bodyResult.ok) return Response.json({ error: bodyResult.error }, { status: bodyResult.status });
+  if (!bodyResult.value || typeof bodyResult.value !== "object" || Array.isArray(bodyResult.value)) {
     return Response.json({ error: "invalid JSON" }, { status: 400 });
   }
+  const body = bodyResult.value as RequestBody;
 
   const { order_id, rider_id } = body;
-  if (!order_id || !rider_id) {
-    return Response.json({ error: "order_id and rider_id are required" }, { status: 400 });
+  if (typeof order_id !== "string" || !UUID.test(order_id) || typeof rider_id !== "string" || !UUID.test(rider_id)) {
+    return Response.json({ error: "valid order_id and rider_id are required" }, { status: 400 });
   }
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);

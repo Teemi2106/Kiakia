@@ -22,23 +22,15 @@ import { NextResponse, type NextRequest } from "next/server";
  * vendor-eligible layout could have linked here) and redirects to
  * /onboarding if not.
  *
- * Security review (round 2, nit): this is a `GET` Route Handler that writes
- * a cookie — CSRF-reachable from any cross-site navigation, `<img>` tag, or
- * link, not just the same-origin redirect (vendor)/layout.tsx issues. Impact
- * is capped (it can only switch an account that already holds a vendor role
- * into vendor mode — switchToVendorAction() re-checks that), but costs
- * nothing to narrow: reject any request whose `Sec-Fetch-Site` header
- * declares a cross-site origin, since the only legitimate caller today is
- * vendor/layout.tsx's own same-origin redirect chain. Fails open when the
- * header is absent (older browsers/clients that don't send it) rather than
- * blocking a same-origin caller outright — a full fix (e.g. requiring a
- * same-origin POST instead of a bare GET) would mean restructuring how
- * vendor/layout.tsx hands off to this route, which is a bigger change than
- * this nit warrants on its own.
+ * This is a GET handler that changes a cookie, so it must only run as part of
+ * the same-origin redirect from /vendor/login or /vendor/register. Require
+ * Fetch Metadata to explicitly identify that navigation as same-origin;
+ * missing, cross-site, same-site sibling, and direct-navigation requests do
+ * not switch the account's active role.
  */
 export async function GET(request: NextRequest) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") {
-    return NextResponse.redirect(new URL("/vendor/login", request.url));
+  if (request.headers.get("sec-fetch-site") !== "same-origin") {
+    return new NextResponse(null, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
 
   await switchToVendorAction();

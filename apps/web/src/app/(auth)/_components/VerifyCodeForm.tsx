@@ -22,9 +22,8 @@ interface VerifyCodeFormProps {
 }
 
 /**
- * Code-entry step shown in place of the register form once signUp() has
- * requested the confirmation email. The code itself is Supabase's — see
- * verifySignupCode() in actions/auth.ts.
+ * Shared code-entry step for registration and unverified login. Registration
+ * uses generic responses, so a code may not have been sent for every attempt.
  */
 export function VerifyCodeForm({
   email,
@@ -37,12 +36,6 @@ export function VerifyCodeForm({
   const [state, formAction, pending] = useActionState(action, initialState);
   const [resendState, resendAction, resending] = useActionState(resendSignupCodeAction, initialState);
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
-
-  // A fresh code was requested (by signUp, or by the last resend) — restart
-  // the cooldown so the button can't be hammered against Supabase's rate limit.
-  useEffect(() => {
-    if (resendState.success) setCooldown(RESEND_COOLDOWN_SECONDS);
-  }, [resendState]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -58,8 +51,8 @@ export function VerifyCodeForm({
         </span>
         <h2 className="mt-5 font-sora text-xl font-bold tracking-[-0.02em] text-kk-ink">Enter your code</h2>
         <p className="mt-2 font-inter text-[14px] leading-6 text-kk-cocoa">
-          Enter the six-digit code for <span className="font-semibold text-kk-ink">{email}</span>. Check your inbox
-          and spam folder; request another code below if it does not arrive.
+          If we can create or verify an account for <span className="font-semibold text-kk-ink">{email}</span>, we will
+          send a code. Check your inbox and spam folder, or sign in if you already have an account.
         </p>
       </div>
 
@@ -89,12 +82,16 @@ export function VerifyCodeForm({
         <AuthSubmit pending={pending}>Verify and continue</AuthSubmit>
       </form>
 
-      <form action={resendAction} className="mt-4 text-center font-inter text-sm text-kk-cocoa">
+      <form
+        action={resendAction}
+        onSubmit={() => setCooldown(RESEND_COOLDOWN_SECONDS)}
+        className="mt-4 text-center font-inter text-sm text-kk-cocoa"
+      >
         <input type="hidden" name="email" value={email} />
         <AuthError message={resendState.error} />
         {resendState.success ? (
           <p role="status" className="mb-2 text-kk-green-ink">
-            Check your inbox and spam folder for the new code.
+            {resendState.success}
           </p>
         ) : null}
         <button

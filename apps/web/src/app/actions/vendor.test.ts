@@ -13,8 +13,10 @@ const state = {
 
 const requireVendorContext = vi.fn((..._args: unknown[]) => Promise.resolve(state.session));
 const verifySession = vi.fn(() => Promise.resolve(state.session));
+const requireActiveAccount = vi.fn(() => Promise.resolve());
 
 vi.mock("@/lib/auth/dal", () => ({
+  requireActiveAccount: () => requireActiveAccount(),
   requireVendorContext: (...args: unknown[]) => requireVendorContext(...args),
   verifySession: () => verifySession(),
 }));
@@ -38,6 +40,17 @@ describe("registerVendorAction", () => {
   beforeEach(() => {
     requireVendorContext.mockClear();
     verifySession.mockClear();
+    requireActiveAccount.mockClear();
+  });
+
+  it("checks account status before attempting vendor registration", async () => {
+    const rpc = vi.fn();
+    state.client.current = supabaseClientMock();
+    state.client.current.rpc = rpc as never;
+    requireActiveAccount.mockRejectedValueOnce(new Error("SUSPENDED"));
+
+    await expect(registerVendorAction({}, formData(VALID_VENDOR_FORM))).rejects.toThrow("SUSPENDED");
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("rejects a missing/too-short store name without calling the RPC", async () => {
@@ -142,7 +155,7 @@ describe("updateVendorSettingsAction", () => {
 
     const result = await updateVendorSettingsAction(
       {},
-      formData({ vendorId: "vendor-1", name: "Mama Put Kitchen", state: "Abuja", isAcceptingOrders: "on" }),
+      formData({ vendorId: "vendor-1", name: "Mama Put Kitchen", state: "Abuja", deliveryRadiusM: "3000", isAcceptingOrders: "on" }),
     );
 
     expect(result.success).toBe(true);
@@ -163,7 +176,7 @@ describe("updateVendorSettingsAction", () => {
 
     const result = await updateVendorSettingsAction(
       {},
-      formData({ vendorId: "vendor-1", name: "Mama Put Kitchen", state: "Oyo" }),
+      formData({ vendorId: "vendor-1", name: "Mama Put Kitchen", state: "Oyo", deliveryRadiusM: "3000" }),
     );
     expect(result.error).toBe("Could not save your settings.");
   });
@@ -173,7 +186,7 @@ describe("updateVendorSettingsAction", () => {
 
     const result = await updateVendorSettingsAction(
       {},
-      formData({ vendorId: "vendor-1", name: "Mama Put Kitchen", state: "Texas" }),
+      formData({ vendorId: "vendor-1", name: "Mama Put Kitchen", state: "Texas", deliveryRadiusM: "3000" }),
     );
     expect(result.error).toBe("Choose your store's state from the list.");
   });

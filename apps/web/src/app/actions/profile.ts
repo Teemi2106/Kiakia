@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { verifySession } from "@/lib/auth/dal";
+import { requireActiveAccount, verifySession } from "@/lib/auth/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { uploadAvatarImage } from "@/lib/storage/profile-media";
 
@@ -18,6 +18,7 @@ export type UpdateAvatarResult = { ok: true; url: string } | { ok: false; error:
  */
 export async function updateAvatarAction(formData: FormData): Promise<UpdateAvatarResult> {
   const session = await verifySession();
+  await requireActiveAccount();
 
   const file = formData.get("avatar");
   if (!(file instanceof File) || file.size === 0) {

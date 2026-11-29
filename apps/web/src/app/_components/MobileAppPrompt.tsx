@@ -51,6 +51,7 @@ export function MobileAppPrompt({ enablePush }: MobileAppPromptProps) {
     const media = window.matchMedia("(max-width: 767px)");
     const syncDevice = () => setIsMobile(media.matches);
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Browser-only device values initialize the hydrated client UI.
     setPlatform(ios ? "ios" : /Android/i.test(navigator.userAgent) ? "android" : "other");
     setIsStandalone(isStandaloneApp());
     syncDevice();
@@ -77,6 +78,7 @@ export function MobileAppPrompt({ enablePush }: MobileAppPromptProps) {
 
   useEffect(() => {
     if (!ready || (pathname.startsWith("/checkout") && !isPwaPushPrompt)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Hide the prompt immediately when current route or device state disallows it.
       setVisible(false);
       return;
     }

@@ -88,7 +88,7 @@ describe("updatePrepEstimateAction", () => {
 
   it("sends the minutes on the vendor's own client and reports the new ready time", async () => {
     const rpc = useClient({ vendor_update_prep_estimate: ok(result) });
-    expect(await updatePrepEstimateAction(ORDER_ID, 25)).toEqual({ ok: true, message: "Got it. Food expected ready at 16:30. Your rider has been told." });
+    expect(await updatePrepEstimateAction(ORDER_ID, 25)).toEqual({ ok: true, message: "Saved. Food expected ready at 16:30 WAT. Your rider has been told." });
     expect(rpc).toHaveBeenCalledWith("vendor_update_prep_estimate", { p_order_id: ORDER_ID, p_ready_in_minutes: 25 });
     expect(revalidatePath).toHaveBeenCalledWith(`/dashboard/orders/${ORDER_ID}`);
   });

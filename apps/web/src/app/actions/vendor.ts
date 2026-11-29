@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { requireVendorContext, verifySession } from "@/lib/auth/dal";
+import { requireActiveAccount, requireVendorContext, verifySession } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { setActiveRole } from "@/lib/auth/active-role";
@@ -50,6 +50,7 @@ function slugify(name: string): string {
  */
 export async function registerVendorAction(_prevState: FormState, formData: FormData): Promise<FormState> {
   await verifySession();
+  await requireActiveAccount();
 
   const name = formData.get("name") as string | null;
   const category = (formData.get("category") as string | null) || "food";

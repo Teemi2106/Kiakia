@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import {
   customerRegisterSchema,
   emailSchema,
@@ -28,10 +27,7 @@ import { safeNextPath } from "@/lib/auth/safe-next";
 export interface FormState {
   readonly error?: string;
   readonly success?: string;
-  /**
-   * Set when signUp() succeeded but the email still needs confirming: the
-   * form swaps to the code-entry step for this address.
-   */
+  /** Set for registration attempts, with the same public response for success and conflict cases. */
   readonly verifyEmail?: string;
 }
 
@@ -61,25 +57,9 @@ export async function startGoogleOAuth(
   return { url: data.url };
 }
 
-const PHONE_TAKEN_MESSAGE = "That phone number is already linked to an account. Sign in, or use a different number.";
-
-/**
- * profiles.phone is unique, and a taken number makes the signup trigger fail,
- * which Supabase Auth surfaces as an opaque 500. Asking first turns that into
- * a real message. Fails open: if the lookup itself errors, signUp() still runs
- * and the database constraint remains the authority.
- */
-async function isPhoneTaken(phone: string): Promise<boolean> {
-  const { data, error } = await createAdminClient().rpc("phone_in_use", { p_phone: phone });
-  if (error) {
-    console.error("[auth] phone_in_use lookup failed", error.message);
-    return false;
-  }
-  return data === true;
-}
-
-function isEmailNotConfirmed(error: { code?: string; message: string }): boolean {
-  return error.code === "email_not_confirmed" || error.message.toLowerCase().includes("email not confirmed");
+/** Keep signup responses alike so public registration cannot confirm an email or phone. */
+function signupPending(email: string): FormState {
+  return { verifyEmail: email };
 }
 
 export async function registerAction(_prevState: FormState, formData: FormData): Promise<FormState> {
@@ -93,10 +73,6 @@ export async function registerAction(_prevState: FormState, formData: FormData):
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Please check the form and try again." };
-  }
-
-  if (parsed.data.phone && (await isPhoneTaken(parsed.data.phone))) {
-    return { error: PHONE_TAKEN_MESSAGE };
   }
 
   // Where to go once signed in (e.g. back to checkout with a cart in hand).
@@ -114,23 +90,19 @@ export async function registerAction(_prevState: FormState, formData: FormData):
   });
 
   if (error) {
-    if (error.message.toLowerCase().includes("already registered")) {
-      return { error: "An account with that email already exists." };
-    }
-    console.error("[auth] signUp failed", { status: error.status, code: error.code, message: error.message });
-    return { error: "We couldn't create your account. Please try again." };
+    console.error("[auth] signUp failed", { status: error.status, code: error.code });
+    return signupPending(parsed.data.email);
   }
 
-  // Supabase returns a session immediately only when email confirmation is
-  // disabled on the project; otherwise there's no session until the user
-  // enters the emailed OTP, and redirecting to /home would just
-  // bounce off proxy.ts. Handle both without assuming the project's config.
+  // A project may allow immediate sessions before email confirmation. Clear
+  // that session so a signup conflict and a new account have the same visible
+  // response and do not leave the browser signed in on only one path.
   if (data.session) {
-    await setActiveRole("customer");
-    redirect(next ?? "/home");
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+    if (signOutError) console.error("[auth] signup session cleanup failed", { code: signOutError.code });
   }
 
-  return { verifyEmail: parsed.data.email };
+  return signupPending(parsed.data.email);
 }
 
 /**
@@ -154,10 +126,6 @@ export async function vendorRegisterAction(_prevState: FormState, formData: Form
     return { error: parsed.error.issues[0]?.message ?? "Please check the form and try again." };
   }
 
-  if (await isPhoneTaken(parsed.data.phone)) {
-    return { error: PHONE_TAKEN_MESSAGE };
-  }
-
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -169,18 +137,16 @@ export async function vendorRegisterAction(_prevState: FormState, formData: Form
   });
 
   if (error) {
-    if (error.message.toLowerCase().includes("already registered")) {
-      return { error: "An account with that email already exists." };
-    }
-    console.error("[auth] signUp failed", { status: error.status, code: error.code, message: error.message });
-    return { error: "We couldn't create your account. Please try again." };
+    console.error("[auth] signUp failed", { status: error.status, code: error.code });
+    return signupPending(parsed.data.email);
   }
 
   if (data.session) {
-    redirect("/onboarding");
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+    if (signOutError) console.error("[auth] vendor signup session cleanup failed", { code: signOutError.code });
   }
 
-  return { verifyEmail: parsed.data.email };
+  return signupPending(parsed.data.email);
 }
 
 /**
@@ -236,11 +202,10 @@ export async function resendSignupCodeAction(_prevState: FormState, formData: Fo
   const { error } = await supabase.auth.resend({ type: "signup", email: email.data });
 
   if (error) {
-    console.error("[auth] resend failed", { status: error.status, code: error.code, message: error.message });
-    return { error: "We couldn't send a new code just yet. Wait a moment and try again." };
+    console.error("[auth] resend failed", { status: error.status, code: error.code });
   }
 
-  return { success: "Check your inbox and spam folder for the new code." };
+  return { success: "If an account can receive a code, check your inbox and spam folder." };
 }
 
 export async function loginAction(_prevState: FormState, formData: FormData): Promise<FormState> {
@@ -257,20 +222,6 @@ export async function loginAction(_prevState: FormState, formData: FormData): Pr
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
-    if (isEmailNotConfirmed(error)) {
-      const { error: resendError } = await supabase.auth.resend({ type: "signup", email: parsed.data.email });
-      if (resendError) {
-        console.error("[auth] unverified login resend failed", { status: resendError.status, code: resendError.code });
-        return {
-          verifyEmail: parsed.data.email,
-          error: "Your email still needs verification. Enter your existing code, or request a new one shortly.",
-        };
-      }
-      return {
-        verifyEmail: parsed.data.email,
-        success: "Check your inbox and spam folder for a fresh code. Request another if it does not arrive.",
-      };
-    }
     return { error: "Incorrect email or password." };
   }
 
@@ -319,20 +270,6 @@ export async function vendorLoginAction(_prevState: FormState, formData: FormDat
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
-    if (isEmailNotConfirmed(error)) {
-      const { error: resendError } = await supabase.auth.resend({ type: "signup", email: parsed.data.email });
-      if (resendError) {
-        console.error("[auth] unverified vendor login resend failed", { status: resendError.status, code: resendError.code });
-        return {
-          verifyEmail: parsed.data.email,
-          error: "Your email still needs verification. Enter your existing code, or request a new one shortly.",
-        };
-      }
-      return {
-        verifyEmail: parsed.data.email,
-        success: "Check your inbox and spam folder for a fresh code. Request another if it does not arrive.",
-      };
-    }
     return { error: "Incorrect email or password." };
   }
 

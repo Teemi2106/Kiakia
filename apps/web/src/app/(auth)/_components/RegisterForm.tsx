@@ -36,9 +36,8 @@ export function RegisterForm({
 }: RegisterFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
-  // The account exists and a code is in the user's inbox, so the form has
-  // nothing left to collect. Replace it with the code-entry step rather than
-  // leaving five filled fields on screen.
+  // Registration uses the same next step for successful and conflicting
+  // details, so this screen does not confirm whether an account exists.
   if (state.verifyEmail) {
     return <VerifyCodeForm email={state.verifyEmail} action={verifyAction} next={next} signInHref={signInHref} />;
   }

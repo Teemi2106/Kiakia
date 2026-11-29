@@ -30,6 +30,7 @@ export function VendorMenu({
   const setQty = useCustomerStore((s) => s.setQty);
   const notify = useCustomerStore((s) => s.notify);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep the controlled search input aligned when Next reuses this menu for a changed URL query.
   useEffect(() => setSearchQuery(initialSearchQuery), [initialSearchQuery]);
 
   const visibleCategories = useMemo(() => {

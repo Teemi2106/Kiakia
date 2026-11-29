@@ -7,13 +7,10 @@
 // row (0038/0049) via pg_net, by that migration's
 // notifications_notify_web_push trigger.
 //
-// TRUST BOUNDARY: same posture as dispatch-push — no verify_jwt override in
-// supabase/config.toml, so it keeps the platform default (true). The only
-// caller is 0069's trigger, authenticating with the service-role key it
-// reads from Vault. This function trusts its own request body's
-// {notification_id} without re-deriving it from anything, reasonable only
-// because the caller is this project's own trigger, not a public webhook —
-// same reasoning as dispatch-push's own header.
+// TRUST BOUNDARY: the platform's verify_jwt check is enabled, but accepts any
+// signed-in user's JWT. This handler therefore also requires the exact
+// service-role bearer that 0069's trigger reads from Vault before it uses its
+// own privileged client or trusts the notification_id body.
 //
 // Never blocks or fails loudly enough to matter to the caller: pg_net
 // fire-and-forgets this call, so nothing here can slow down or roll back
@@ -22,12 +19,15 @@
 
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
+import { readServiceRoleJsonBody } from "../_shared/internal-http.ts";
 
 // Auto-injected into every deployed Edge Function by the platform — not set
 // via `supabase secrets set`, same as dispatch-push/monnify-webhook's own
 // copies of these two.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // This function's OWN secrets — set once via `supabase secrets set`, same
 // as Monnify's MONNIFY_API_KEY/MONNIFY_API_SECRET (see monnify-webhook's
@@ -86,6 +86,15 @@ function isTrustedPushEndpoint(endpoint: string): boolean {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return Response.json({ error: "method not allowed" }, { status: 405 });
+
+  const bodyResult = await readServiceRoleJsonBody(req, SUPABASE_SERVICE_ROLE_KEY, MAX_REQUEST_BODY_BYTES);
+  if (!bodyResult.ok) return Response.json({ error: bodyResult.error }, { status: bodyResult.status });
+  if (!bodyResult.value || typeof bodyResult.value !== "object" || Array.isArray(bodyResult.value)) {
+    return Response.json({ error: "invalid JSON" }, { status: 400 });
+  }
+  const payload = bodyResult.value as RequestBody;
+
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
     // Not configured yet — same silent-skip posture the calling trigger
     // itself already takes when its own Vault secrets are missing. Logged
@@ -94,16 +103,9 @@ Deno.serve(async (req: Request) => {
     return Response.json({ ok: true, sent: 0, reason: "vapid_not_configured" });
   }
 
-  let payload: RequestBody;
-  try {
-    payload = (await req.json()) as RequestBody;
-  } catch {
-    return Response.json({ error: "invalid JSON" }, { status: 400 });
-  }
-
   const { notification_id } = payload;
-  if (!notification_id) {
-    return Response.json({ error: "notification_id is required" }, { status: 400 });
+  if (typeof notification_id !== "string" || !UUID.test(notification_id)) {
+    return Response.json({ error: "valid notification_id is required" }, { status: 400 });
   }
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);

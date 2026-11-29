@@ -8,6 +8,8 @@
 // token is cached per-instance (fine for one function invocation
 // container, same reasoning as that module's module-level cache).
 
+import { verifyMonnifyWebhookSignature } from "../_shared/monnify-signature.ts";
+
 const MONNIFY_BASE_URL = Deno.env.get("MONNIFY_BASE_URL") ?? "";
 const MONNIFY_API_KEY = Deno.env.get("MONNIFY_API_KEY") ?? "";
 const MONNIFY_API_SECRET = Deno.env.get("MONNIFY_API_SECRET") ?? "";
@@ -121,27 +123,10 @@ export function mapMonnifyPaymentMethod(paymentMethod: string | null): "card" | 
  * dependency to get right.
  */
 export async function verifyWebhookSignature(rawBody: string, signatureHeader: string | null): Promise<boolean> {
-  if (!signatureHeader) return false;
-
-  const secret = Deno.env.get("MONNIFY_API_SECRET") ?? "";
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-512" },
-    false,
-    ["sign"],
+  return verifyMonnifyWebhookSignature(
+    rawBody,
+    signatureHeader,
+    Deno.env.get("MONNIFY_API_SECRET") ?? "",
+    Deno.env.get("MONNIFY_BASE_URL") ?? "",
   );
-  const signatureBuffer = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
-  const expected = Array.from(new Uint8Array(signatureBuffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  if (expected.length !== signatureHeader.length) return false;
-
-  // Manual constant-time compare — Deno has no built-in timingSafeEqual.
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) {
-    diff |= expected.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
-  }
-  return diff === 0;
 }

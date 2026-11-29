@@ -7,13 +7,6 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(() => Promise.resolve(mockClient.current)),
 }));
 
-// registerAction asks phone_in_use() through the admin client before signing
-// up; mocked so no test reaches a real project.
-const phoneInUse = vi.fn(() => Promise.resolve<{ data: boolean; error: null }>({ data: false, error: null }));
-vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ rpc: () => phoneInUse() }),
-}));
-
 // vendorLoginAction's role check goes through the DAL, not straight to
 // Supabase — mocked at the module boundary same as orders.test.ts, so these
 // tests control "does this account hold a vendor role" directly instead of
@@ -59,10 +52,6 @@ const VALID_REGISTER_FORM = {
   confirmPassword: "abcd1234",
 };
 
-beforeEach(() => {
-  phoneInUse.mockClear();
-});
-
 function formData(fields: Record<string, string>): FormData {
   const fd = new FormData();
   for (const [key, value] of Object.entries(fields)) fd.set(key, value);
@@ -87,7 +76,7 @@ describe("registerAction", () => {
     expect(result.error).toBeTruthy();
   });
 
-  it("maps an 'already registered' Supabase error to a user-friendly, non-leaking message", async () => {
+  it("returns the same code-entry state for an existing email as for a new signup", async () => {
     mockClient.current = supabaseClientMock({
       auth: {
         signUp: vi.fn(() =>
@@ -96,27 +85,32 @@ describe("registerAction", () => {
       },
     });
     const result = await registerAction({}, formData(VALID_REGISTER_FORM));
-    expect(result.error).toBe("An account with that email already exists.");
+    expect(result).toEqual({ verifyEmail: "ada@example.com" });
   });
 
-  it("never leaks the raw Supabase error message for unrelated failures", async () => {
+  it("returns the same code-entry state for a phone uniqueness conflict", async () => {
     mockClient.current = supabaseClientMock({
       auth: {
         signUp: vi.fn(() =>
-          Promise.resolve({ data: { session: null }, error: { message: "relation auth.users does not exist" } }),
+          Promise.resolve({ data: { session: null }, error: { message: "duplicate profile phone" } }),
         ),
       },
     });
     const result = await registerAction({}, formData(VALID_REGISTER_FORM));
-    expect(result.error).not.toContain("relation");
-    expect(result.error).not.toContain("auth.users");
+    expect(result).toEqual({ verifyEmail: "ada@example.com" });
   });
 
-  it("redirects to /home when Supabase returns an immediate session", async () => {
+  it("clears an immediate signup session and returns the same state as an email-confirmed signup", async () => {
+    const signOut = vi.fn(() => Promise.resolve({ error: null }));
     mockClient.current = supabaseClientMock({
-      auth: { signUp: vi.fn(() => Promise.resolve({ data: { session: { access_token: "x" } }, error: null })) },
+      auth: {
+        signUp: vi.fn(() => Promise.resolve({ data: { session: { access_token: "x" } }, error: null })),
+        signOut,
+      },
     });
-    await expect(registerAction({}, formData(VALID_REGISTER_FORM))).rejects.toThrow("NEXT_REDIRECT:/home");
+    const result = await registerAction({}, formData(VALID_REGISTER_FORM));
+    expect(result).toEqual({ verifyEmail: "ada@example.com" });
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it("moves to the code-entry step (not a redirect) when email confirmation is required", async () => {
@@ -125,45 +119,28 @@ describe("registerAction", () => {
     expect(result.error).toBeUndefined();
   });
 
-  it("tells the user a taken phone number is taken, without calling signUp", async () => {
-    phoneInUse.mockResolvedValueOnce({ data: true, error: null });
-    const signUp = vi.fn(() => Promise.resolve({ data: { session: null }, error: null }));
-    mockClient.current = supabaseClientMock({ auth: { signUp } });
-
-    const result = await registerAction({}, formData(VALID_REGISTER_FORM));
-
-    expect(result.error).toMatch(/phone number is already linked/i);
-    expect(signUp).not.toHaveBeenCalled();
-  });
-
-  it("signs up without a phone number, and without asking whether it is taken", async () => {
+  it("signs up without a phone number when the customer leaves it blank", async () => {
     const signUp = vi.fn((..._args: unknown[]) => Promise.resolve({ data: { session: null }, error: null }));
     mockClient.current = supabaseClientMock({ auth: { signUp } });
 
     const result = await registerAction({}, formData({ ...VALID_REGISTER_FORM, phone: "" }));
 
     expect(result.verifyEmail).toBe("ada@example.com");
-    expect(phoneInUse).not.toHaveBeenCalled();
     expect(signUp.mock.calls[0]?.[0]).toMatchObject({ options: { data: { full_name: "Ada Lovelace" } } });
     expect(JSON.stringify(signUp.mock.calls[0]?.[0])).not.toContain('"phone"');
   });
 
-  it("goes to the page the visitor came from once signed in", async () => {
+  it("does not create an immediate session when a next path is present", async () => {
+    const signOut = vi.fn(() => Promise.resolve({ error: null }));
     mockClient.current = supabaseClientMock({
-      auth: { signUp: vi.fn(() => Promise.resolve({ data: { session: { access_token: "x" } }, error: null })) },
+      auth: {
+        signUp: vi.fn(() => Promise.resolve({ data: { session: { access_token: "x" } }, error: null })),
+        signOut,
+      },
     });
-    await expect(
-      registerAction({}, formData({ ...VALID_REGISTER_FORM, next: "/checkout/continue" })),
-    ).rejects.toThrow("NEXT_REDIRECT:/checkout/continue");
-  });
-
-  it("ignores a next target that leaves the site", async () => {
-    mockClient.current = supabaseClientMock({
-      auth: { signUp: vi.fn(() => Promise.resolve({ data: { session: { access_token: "x" } }, error: null })) },
-    });
-    await expect(registerAction({}, formData({ ...VALID_REGISTER_FORM, next: "//evil.com" }))).rejects.toThrow(
-      "NEXT_REDIRECT:/home",
-    );
+    const result = await registerAction({}, formData({ ...VALID_REGISTER_FORM, next: "/checkout/continue" }));
+    expect(result).toEqual({ verifyEmail: "ada@example.com" });
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -179,6 +156,26 @@ describe("loginAction", () => {
     });
     const result = await loginAction({}, formData({ email: "ada@example.com", password: "wrongpass1" }));
     expect(result.error).toBe("Incorrect email or password.");
+  });
+
+  it("gives unconfirmed and unknown emails the same login response", async () => {
+    const resend = vi.fn(() => Promise.resolve({ error: null }));
+    mockClient.current = supabaseClientMock({
+      auth: {
+        signInWithPassword: vi.fn(() => Promise.resolve({ error: { code: "email_not_confirmed", message: "Email not confirmed" } })),
+        resend,
+      },
+    });
+    const unconfirmedResult = await loginAction({}, formData({ email: "ada@example.com", password: "wrongpass1" }));
+
+    mockClient.current = supabaseClientMock({
+      auth: { signInWithPassword: vi.fn(() => Promise.resolve({ error: { message: "Invalid login credentials" } })) },
+    });
+    const unknownResult = await loginAction({}, formData({ email: "ada@example.com", password: "wrongpass1" }));
+
+    expect(unconfirmedResult).toEqual(unknownResult);
+    expect(unconfirmedResult.error).toBe("Incorrect email or password.");
+    expect(resend).not.toHaveBeenCalled();
   });
 
   it("redirects to /home on success for an account with no vendor role", async () => {
@@ -249,13 +246,17 @@ describe("loginAction", () => {
 });
 
 describe("vendorRegisterAction", () => {
-  it("redirects to /onboarding (not /home) when Supabase returns an immediate session", async () => {
+  it("clears an immediate vendor signup session and uses the same public response", async () => {
+    const signOut = vi.fn(() => Promise.resolve({ error: null }));
     mockClient.current = supabaseClientMock({
-      auth: { signUp: vi.fn(() => Promise.resolve({ data: { session: { access_token: "x" } }, error: null })) },
+      auth: {
+        signUp: vi.fn(() => Promise.resolve({ data: { session: { access_token: "x" } }, error: null })),
+        signOut,
+      },
     });
-    await expect(vendorRegisterAction({}, formData(VALID_REGISTER_FORM))).rejects.toThrow(
-      "NEXT_REDIRECT:/onboarding",
-    );
+    const result = await vendorRegisterAction({}, formData(VALID_REGISTER_FORM));
+    expect(result).toEqual({ verifyEmail: "ada@example.com" });
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it("moves to the code-entry step when email confirmation is required", async () => {
@@ -324,13 +325,13 @@ describe("resendSignupCodeAction", () => {
     expect(result.success).toBeTruthy();
   });
 
-  it("reports a failure without leaking the provider message", async () => {
+  it("returns the same success response on provider failure, without leaking account or provider details", async () => {
     mockClient.current = supabaseClientMock({
       auth: { resend: vi.fn(() => Promise.resolve({ error: { message: "rate limit smtp_host" } })) },
     });
     const result = await resendSignupCodeAction({}, formData({ email: "ada@example.com" }));
-    expect(result.error).toBeTruthy();
-    expect(result.error).not.toContain("smtp");
+    expect(result.success).toBe("If an account can receive a code, check your inbox and spam folder.");
+    expect(result.error).toBeUndefined();
   });
 });
 

@@ -12,13 +12,14 @@ import {
 const NOW = Date.parse("2026-10-25T15:00:00Z");
 
 describe("canAdjustPrep", () => {
-  it("is for accepted and preparing rider-delivery orders only", () => {
+  it("is available for accepted and preparing orders for either delivery method", () => {
     expect(canAdjustPrep({ status: "accepted", deliveryBy: "rider" })).toBe(true);
     expect(canAdjustPrep({ status: "preparing" })).toBe(true);
     for (const status of ["placed", "ready_for_pickup", "rider_assigned", "picked_up", "delivered"]) {
       expect(canAdjustPrep({ status, deliveryBy: "rider" })).toBe(false);
     }
-    expect(canAdjustPrep({ status: "preparing", deliveryBy: "vendor" })).toBe(false);
+    expect(canAdjustPrep({ status: "accepted", deliveryBy: "vendor" })).toBe(true);
+    expect(canAdjustPrep({ status: "preparing", deliveryBy: "vendor" })).toBe(true);
   });
 });
 
@@ -62,10 +63,10 @@ describe("result and error wording", () => {
   it("reads the RPC result and reports the new time in Lagos time", () => {
     const result = parsePrepEstimateResult({ order_id: "x", expected_ready_at: "2026-10-25T15:30:00Z", start_at: null, rider_notified: false });
     expect(result).toEqual({ expectedReadyAt: "2026-10-25T15:30:00Z", riderNotified: false });
-    expect(prepEstimateMessage(result)).toBe("Got it. Food expected ready at 16:30.");
-    expect(prepEstimateMessage({ ...result, riderNotified: true })).toBe("Got it. Food expected ready at 16:30. Your rider has been told.");
+    expect(prepEstimateMessage(result)).toBe("Saved. Food expected ready at 16:30 WAT.");
+    expect(prepEstimateMessage({ ...result, riderNotified: true })).toBe("Saved. Food expected ready at 16:30 WAT. Your rider has been told.");
     expect(parsePrepEstimateResult(null)).toEqual({ expectedReadyAt: null, riderNotified: false });
-    expect(prepEstimateMessage(parsePrepEstimateResult(null))).toBe("Got it. The ready time is updated.");
+    expect(prepEstimateMessage(parsePrepEstimateResult(null))).toBe("Saved. The ready time is updated.");
   });
   it("maps the database's refusals to friendly wording", () => {
     expect(prepEstimateErrorMessage({ code: "P0429", message: "vendor_update_prep_estimate: too many changes for this order" })).toMatch(/several times/);

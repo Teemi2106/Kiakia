@@ -27,9 +27,7 @@ const NOW = new Date("2026-10-09T18:30:00Z");
 const DAY = 86_400_000;
 const daysAgo = (n: number, from: Date = NOW) => new Date(from.getTime() - n * DAY).toISOString();
 
-let seq = 0;
 function candidate(over: Partial<RecCandidate> & { menuItemId: string }): RecCandidate {
-  seq += 1;
   return {
     name: `Dish ${over.menuItemId}`,
     vendorId: `v-${over.menuItemId}`,

@@ -21,16 +21,14 @@ const PAGE_TITLES: Record<string, string> = {
 
 export function VendorTopNav({ vendorId }: { vendorId: string | null }) {
   const pathname = usePathname();
-  const [incomingOrderCount, setIncomingOrderCount] = useState(0);
+  const [fetchedIncomingOrderCount, setFetchedIncomingOrderCount] = useState(0);
+  const incomingOrderCount = vendorId ? fetchedIncomingOrderCount : 0;
 
   // Keep the pending-order badge live from the same vendor-scoped order rows
   // that RLS exposes to vendor staff. Only paid orders that have not yet been
   // accepted need the vendor's first response.
   useEffect(() => {
-    if (!vendorId) {
-      setIncomingOrderCount(0);
-      return;
-    }
+    if (!vendorId) return;
 
     const activeVendorId = vendorId;
     let cancelled = false;
@@ -49,7 +47,7 @@ export function VendorTopNav({ vendorId }: { vendorId: string | null }) {
         .eq("status", "placed")
         .eq("payment_status", "paid");
 
-      if (!cancelled && !error) setIncomingOrderCount(count ?? 0);
+      if (!cancelled && !error) setFetchedIncomingOrderCount(count ?? 0);
     }
 
     function scheduleCountRefresh() {

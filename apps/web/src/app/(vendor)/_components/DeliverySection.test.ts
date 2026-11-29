@@ -34,11 +34,11 @@ describe("DeliverySection (server-rendered markup)", () => {
     expect(html).toContain("Look further away (try again in 1:05)");
   });
 
-  it("says riders are asked one at a time while searching, and offers 'Need more time?' for food in the making", () => {
+  it("says riders are asked one at a time while searching, and offers prep-time controls while food is being made", () => {
     const html = render("preparing", { state: "offers_pending", dispatch_state: "offered", start_at: "2026-10-25T14:50:00Z", expected_ready_at: "2026-10-25T15:20:00Z" });
     expect(html).toContain("Finding a rider: asking riders one at a time, nearest first.");
     expect(html).toContain("Food expected ready at 16:20");
-    expect(html).toContain("Need more time?");
+    expect(html).toContain("Set prep time");
   });
 
   it("shows when the food is expected and when the search starts while scheduled", () => {
@@ -52,16 +52,16 @@ describe("DeliverySection (server-rendered markup)", () => {
   it("shows the rider's arrival once assigned, with no prep control once the food is ready", () => {
     const html = render("rider_assigned", { state: "rider_assigned", dispatch_state: "assigned", assigned_eta_at: "2026-10-25T15:07:00Z" });
     expect(html).toContain("Rider arriving in about 7 min");
-    expect(html).not.toContain("Need more time?");
+    expect(html).not.toContain("Set prep time");
   });
 
-  it("offers 'Need more time?' on a scheduled order, but not when the store delivers", () => {
-    expect(render("accepted", { state: "offers_pending", dispatch_state: "scheduled" })).toContain("Need more time?");
-    expect(render("accepted", { state: "self_delivery" }, "vendor")).not.toContain("Need more time?");
+  it("offers prep-time controls on scheduled and self-delivery orders", () => {
+    expect(render("accepted", { state: "offers_pending", dispatch_state: "scheduled" })).toContain("Set prep time");
+    expect(render("accepted", { state: "self_delivery" }, "vendor")).toContain("Set prep time");
   });
 
-  it("shows nothing without a dispatch state, and the store's own steps when it delivers", () => {
-    expect(render("accepted", null)).toBe("");
+  it("shows the prep control without a dispatch state, and the store's own steps when it delivers", () => {
+    expect(render("accepted", null)).toContain("Set prep time");
     expect(render("ready_for_pickup", null, "vendor")).toContain("You are delivering this order");
   });
 });

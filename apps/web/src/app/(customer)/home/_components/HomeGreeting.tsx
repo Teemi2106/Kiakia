@@ -18,10 +18,12 @@ export function HomeGreeting({
   firstName: string | null;
   heroImageUrl?: string | null;
 }) {
-  // Picked here, on the server, so the first paint and hydration agree.
+  // Stable per name and time of day so server renders and refreshes remain
+  // deterministic while still varying the greeting between customers.
   const period = periodFor(new Date());
-  const initialGreeting = Math.floor(Math.random() * GREETINGS[period].length);
-  const initialPrompt = Math.floor(Math.random() * PROMPTS[period].length);
+  const seed = `${period}:${firstName?.toLocaleLowerCase() ?? "friend"}`;
+  const initialGreeting = stableIndex(`${seed}:greeting`, GREETINGS[period].length);
+  const initialPrompt = stableIndex(`${seed}:prompt`, PROMPTS[period].length);
 
   return (
     <section className="relative min-h-[145px] overflow-hidden rounded-[1.5rem] bg-kk-ink-deep shadow-[0_28px_70px_-35px_rgba(81,22,12,0.65)] sm:min-h-[240px] sm:rounded-[2rem]">
@@ -60,4 +62,12 @@ export function HomeGreeting({
         </div>
     </section>
   );
+}
+
+function stableIndex(seed: string, length: number) {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (Math.imul(hash, 31) + seed.charCodeAt(index)) >>> 0;
+  }
+  return hash % length;
 }

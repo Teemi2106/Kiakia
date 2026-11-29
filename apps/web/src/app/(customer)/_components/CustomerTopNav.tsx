@@ -49,7 +49,10 @@ export function CustomerTopNav({ canSwitchToVendor = false, isFleetManager = fal
 
   const searchContext = getSearchContext(pathname);
 
+  // The browser URL is the source of truth for the query when navigation
+  // changes the route; this component persists across customer pages.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Sync controlled search input with the newly navigated URL.
     setSearchQuery(new URLSearchParams(window.location.search).get("q") ?? "");
   }, [pathname]);
 
