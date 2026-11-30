@@ -1,83 +1,52 @@
 -- Permanently remove every account and its related application records.
 --
--- This is a manual psql script, not a migration. It is dry-run by default.
--- It targets every auth.users row, regardless of email address, and discovers
--- related auth/public rows through foreign keys. It also includes known
--- non-FK account records (vendor/rider/customer ledger accounts, related
--- transactions, dispatch logs/rate-limit rows, and email-address records).
+-- Supabase SQL Editor version. This file contains SQL only; do not use psql
+-- commands such as \set, \if, or \echo here.
 --
--- It preserves global platform fee settings, clearing only updated_by.
--- It removes demo admin-audit history as part of the requested account purge;
--- the append-only delete trigger is disabled only inside the cleanup
--- transaction and restored before commit. Dispatch event cleanup uses the
--- table's existing transaction-local purge switch.
+-- Configured to delete all accounts and related rows from the locally linked
+-- demo project. Verify the Supabase project selector and review the preview
+-- output before running. Set execute_cleanup to false for preview-only mode.
 --
--- Storage file objects live outside Postgres and are not removed here.
+-- This targets every auth.users row and discovers related auth/public rows
+-- through foreign keys. It also includes known non-FK account records
+-- (customer/vendor/rider ledger accounts, related transactions, dispatch logs,
+-- and email-address records). It preserves global fee settings, clearing only
+-- updated_by. Admin audit history is removed, with its delete trigger disabled
+-- only inside the transaction and restored before commit. Storage objects live
+-- outside Postgres and are not removed here.
 --
--- Preview (PowerShell, from the repo root; psql prompts for the password):
---   psql -W "host=STAGING_HOST port=STAGING_PORT dbname=STAGING_DB user=DB_USER sslmode=require" `
---     -v ON_ERROR_STOP=1 -f .\scripts\dev\clear-all-accounts.sql
---
--- Delete only after reviewing the preview and confirming the target host/db:
---   psql -W "host=STAGING_HOST port=STAGING_PORT dbname=STAGING_DB user=DB_USER sslmode=require" `
---     -v ON_ERROR_STOP=1 `
---     -v execute_cleanup=true `
---     -v expected_host=STAGING_HOST `
---     -v expected_database=STAGING_DB `
---     -v confirmation=DELETE_ALL_ACCOUNTS_AND_DATA `
---     -f .\scripts\dev\clear-all-accounts.sql
-
-\set ON_ERROR_STOP on
-\if :{?execute_cleanup}
-\else
-\set execute_cleanup false
-\endif
-\if :{?expected_database}
-\else
-\set expected_database ''
-\endif
-\if :{?expected_host}
-\else
-\set expected_host ''
-\endif
-\if :{?confirmation}
-\else
-\set confirmation ''
-\endif
+-- The project ref is a manual confirmation because SQL Editor does not expose
+-- the connected project host as a psql variable. Verify the selected project
+-- in Supabase before setting execute_cleanup to true.
 
 BEGIN;
 
--- Freeze writes while the preview/purge walks the account graph. The locks are
--- transaction-scoped and released by either COMMIT or ROLLBACK.
-DO $locks$
-DECLARE
-  v_table record;
-BEGIN
-  FOR v_table IN
-    SELECT n.nspname AS schema_name, c.relname AS table_name
-    FROM pg_class AS c
-    JOIN pg_namespace AS n ON n.oid = c.relnamespace
-    WHERE n.nspname IN ('auth', 'public')
-      AND c.relkind IN ('r', 'p')
-    ORDER BY n.nspname, c.relname
-  LOOP
-    EXECUTE format('LOCK TABLE %I.%I IN SHARE ROW EXCLUSIVE MODE',
-      v_table.schema_name, v_table.table_name);
-  END LOOP;
-END;
-$locks$;
+CREATE TEMP TABLE IF NOT EXISTS cleanup_settings (
+  execute_cleanup boolean NOT NULL,
+  expected_database text NOT NULL,
+  expected_project_ref text NOT NULL,
+  confirmation text NOT NULL
+) ON COMMIT PRESERVE ROWS;
+TRUNCATE TABLE cleanup_settings;
+INSERT INTO cleanup_settings VALUES (
+  true,
+  'postgres',
+  'jvtgnxseilkavwqulbcc',
+  'DELETE_ALL_ACCOUNTS_AND_DATA:jvtgnxseilkavwqulbcc'
+);
 
--- Preserve global fee configuration; the account being removed is only the
--- attribution value, not the setting itself.
-UPDATE public.platform_settings
-SET updated_by = NULL
-WHERE updated_by IS NOT NULL;
+-- Prevent auth identities changing while the account graph is collected.
+-- Other tables are locked below after identifying the exact rows to purge;
+-- this avoids Supabase/PostGIS-owned tables unrelated to account data.
+LOCK TABLE auth.users IN SHARE ROW EXCLUSIVE MODE;
 
-CREATE TEMP TABLE cleanup_account_rows (
+
+CREATE TEMP TABLE IF NOT EXISTS cleanup_account_rows (
   table_oid oid NOT NULL,
   row_tid tid NOT NULL,
   PRIMARY KEY (table_oid, row_tid)
 ) ON COMMIT PRESERVE ROWS;
+TRUNCATE TABLE cleanup_account_rows;
 
 -- All identities, including rows with NULL email addresses.
 INSERT INTO cleanup_account_rows (table_oid, row_tid)
@@ -215,6 +184,28 @@ BEGIN
 END;
 $closure$;
 
+-- Lock only application/auth tables that actually contain rows in the purge
+-- set. In particular, do not lock extension-owned tables such as
+-- public.spatial_ref_sys, which SQL Editor does not own.
+DO $locks$
+DECLARE
+  v_table record;
+BEGIN
+  FOR v_table IN
+    SELECT DISTINCT n.nspname AS schema_name, c.relname AS table_name
+    FROM cleanup_account_rows AS target
+    JOIN pg_class AS c ON c.oid = target.table_oid
+    JOIN pg_namespace AS n ON n.oid = c.relnamespace
+    WHERE n.nspname IN ('auth', 'public')
+      AND c.relkind IN ('r', 'p')
+    ORDER BY n.nspname, c.relname
+  LOOP
+    EXECUTE format('LOCK TABLE %I.%I IN SHARE ROW EXCLUSIVE MODE',
+      v_table.schema_name, v_table.table_name);
+  END LOOP;
+END;
+$locks$;
+
 SELECT n.nspname || '.' || c.relname AS related_table, count(*) AS rows_to_remove
 FROM cleanup_account_rows AS target
 JOIN pg_class AS c ON c.oid = target.table_oid
@@ -222,46 +213,39 @@ JOIN pg_namespace AS n ON n.oid = c.relnamespace
 GROUP BY n.nspname, c.relname
 ORDER BY n.nspname, c.relname;
 
-\if :execute_cleanup
-  SELECT set_config('kia.cleanup.expected_database', :'expected_database', true);
-  SELECT set_config('kia.cleanup.expected_host', :'expected_host', true);
-  SELECT set_config('kia.cleanup.connected_host', :'HOST', true);
-  SELECT set_config('kia.cleanup.confirmation', :'confirmation', true);
+DO $cleanup$
+DECLARE
+  v_execute_cleanup boolean;
+  v_expected_database text;
+  v_expected_project_ref text;
+  v_confirmation text;
+  v_account_count bigint;
+BEGIN
+  SELECT execute_cleanup, expected_database, expected_project_ref, confirmation
+  INTO v_execute_cleanup, v_expected_database, v_expected_project_ref, v_confirmation
+  FROM cleanup_settings;
 
-  DO $guard$
-  DECLARE
-    v_expected_database text := current_setting('kia.cleanup.expected_database', true);
-    v_expected_host text := current_setting('kia.cleanup.expected_host', true);
-    v_connected_host text := current_setting('kia.cleanup.connected_host', true);
-    v_confirmation text := current_setting('kia.cleanup.confirmation', true);
-    v_account_count bigint;
-  BEGIN
-    IF v_confirmation IS DISTINCT FROM 'DELETE_ALL_ACCOUNTS_AND_DATA' THEN
-      RAISE EXCEPTION 'Refusing purge: pass -v confirmation=DELETE_ALL_ACCOUNTS_AND_DATA after reviewing the preview.';
+  IF v_execute_cleanup IS TRUE THEN
+    IF v_expected_project_ref !~ '^[a-z0-9]{20}$' THEN
+      RAISE EXCEPTION 'Refusing purge: enter the sandbox project ref (20 lowercase letters/numbers) in cleanup_settings.';
     END IF;
-    IF v_expected_database IS NULL OR v_expected_database = ''
-       OR current_database() IS DISTINCT FROM v_expected_database THEN
-      RAISE EXCEPTION 'Refusing purge: connected database is %, expected_database is %.',
+    IF v_confirmation IS DISTINCT FROM ('DELETE_ALL_ACCOUNTS_AND_DATA:' || v_expected_project_ref) THEN
+      RAISE EXCEPTION 'Refusing purge: confirmation must exactly match DELETE_ALL_ACCOUNTS_AND_DATA:<project-ref>.';
+    END IF;
+    IF v_expected_database = '' OR current_database() IS DISTINCT FROM v_expected_database THEN
+      RAISE EXCEPTION 'Refusing purge: connected database is %, expected database is %.',
         current_database(), coalesce(v_expected_database, '<missing>');
-    END IF;
-    IF v_expected_host IS NULL OR v_expected_host = ''
-       OR v_connected_host IS DISTINCT FROM v_expected_host THEN
-      RAISE EXCEPTION 'Refusing purge: connected host is %, expected_host is %.',
-        coalesce(v_connected_host, '<missing>'), coalesce(v_expected_host, '<missing>');
     END IF;
 
     SELECT count(*) INTO v_account_count FROM auth.users;
     IF v_account_count = 0 THEN
       RAISE EXCEPTION 'No auth accounts exist; refusing to run an empty purge.';
     END IF;
-  END;
-  $guard$;
 
-  -- The audit table intentionally blocks account deletion. This staging/demo
-  -- purge removes those histories too, so open that one trigger gate only
-  -- within this transaction and restore it before committing.
-  DO $audit_guard$
-  BEGIN
+    UPDATE public.platform_settings
+    SET updated_by = NULL
+    WHERE updated_by IS NOT NULL;
+
     IF NOT EXISTS (
       SELECT 1 FROM pg_trigger
       WHERE tgrelid = 'public.admin_audit_log'::regclass
@@ -270,13 +254,11 @@ ORDER BY n.nspname, c.relname;
     ) THEN
       RAISE EXCEPTION 'Expected enabled admin audit delete guard was not found; no data was removed.';
     END IF;
-  END;
-  $audit_guard$;
 
-  ALTER TABLE public.admin_audit_log DISABLE TRIGGER admin_audit_log_no_update_delete;
-  SELECT set_config('kiakia.dispatch_events_purge', 'on', true);
+    ALTER TABLE public.admin_audit_log DISABLE TRIGGER admin_audit_log_no_update_delete;
+    PERFORM set_config('kiakia.dispatch_events_purge', 'on', true);
 
-  DO $purge$
+    EXECUTE $purge_command$  DO $purge$
   DECLARE
     v_table record;
     v_fk record;
@@ -408,13 +390,15 @@ ORDER BY n.nspname, c.relname;
     END IF;
   END;
   $purge$;
+    $purge_command$;
 
-  ALTER TABLE public.admin_audit_log ENABLE TRIGGER admin_audit_log_no_update_delete;
-  SELECT set_config('kiakia.dispatch_events_purge', 'off', true);
+    ALTER TABLE public.admin_audit_log ENABLE TRIGGER admin_audit_log_no_update_delete;
+    PERFORM set_config('kiakia.dispatch_events_purge', 'off', true);
+    RAISE NOTICE 'All auth accounts and related database records were removed.';
+  ELSE
+    RAISE NOTICE 'Dry run only. Review the account list and related row counts above. No application records were deleted.';
+  END IF;
+END;
+$cleanup$;
 
-  COMMIT;
-\echo All accounts and related database records were removed.
-\else
-  ROLLBACK;
-\echo Dry run only. Review the account list and related table counts above. To delete, pass execute_cleanup=true, exact expected_host/expected_database, and confirmation=DELETE_ALL_ACCOUNTS_AND_DATA.
-\endif
+COMMIT;
