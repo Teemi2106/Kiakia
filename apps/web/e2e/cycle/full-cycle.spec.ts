@@ -19,7 +19,7 @@ import {
 } from "../support/supabase";
 import { formatNaira, koboOf } from "@kiakia/domain";
 import { getMockRefunds, sendMonnifyWebhook, setMockTransaction } from "../support/monnify-webhook";
-import { advanceUntil, liveOffer, offersFor, retireStaleDispatchOrders, setDispatchSettingAs } from "../support/dispatch";
+import { advanceUntil, liveOffer, offersFor, retireStaleDispatchOrders, seedRiderLocation, setDispatchSettingAs } from "../support/dispatch";
 
 /**
  * ONE order, signup to payout, against a throwaway local Supabase stack
@@ -579,6 +579,12 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     const customerTitles = ok(await svc().from("notifications").select("title").eq("customer_id", S.customerId).eq("order_id", S.orderId), "notes").map((n: { title: string }) => n.title);
     expect(customerTitles).toContain("Rider assigned");
 
+    // Earlier dispatch steps may take more than the guardrail's 120-second
+    // fresh-fix window. Reset only the disposable fixture's rider baseline;
+    // the signed-in RPC below still creates the customer-visible location.
+    await seedRiderLocation(S.rider.userId, { lat: 9.0505, lng: 7.4505 });
+    await new Promise((resolve) => setTimeout(resolve, 2_100));
+
     // A location ping now fans out to the order's live-map row.
     ok(await S.rider.db.rpc("update_rider_location", { p_lat: 9.0505, p_lng: 7.4505 }), "ping");
     const tracking = ok(await customerApi().db.rpc("get_order_tracking", { p_order_id: S.orderId }), "tracking") as Array<{ rider_lat: number; rider_lng: number; rider_name: string; status: string }>;
@@ -587,6 +593,63 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     await gotoHydrated(customer, `/orders/${S.orderId}/tracking`);
     await expect(customer.getByRole("heading", { name: "Rider assigned" })).toBeVisible();
     await expect(customer.getByText(cycleUsers.rider.fullName).first()).toBeVisible();
+
+    // The initial map snapshot above is not enough to prove live tracking.
+    // Subscribe as this order's customer, move the rider by more than the
+    // mobile app's 50 m heartbeat threshold, and require the updated row over
+    // Realtime without reloading or polling get_order_tracking().
+    let locationStatus = "";
+    let livePosition: { lat: number; lng: number } | null = null;
+    const locationChannel = customerApi().db
+      .channel(`e2e-rider-location-${S.orderId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "order_rider_locations",
+          filter: `order_id=eq.${S.orderId}`,
+        },
+        (payload) => {
+          const row = payload.new as { lat?: unknown; lng?: unknown };
+          if (typeof row.lat === "number" && typeof row.lng === "number") {
+            livePosition = { lat: row.lat, lng: row.lng };
+          }
+        },
+      )
+      .subscribe((status) => {
+        locationStatus = status;
+      });
+
+    try {
+      await expect.poll(() => locationStatus, { timeout: 15_000 }).toBe("SUBSCRIBED");
+      // The subscription setup itself can be slow on a busy E2E runner. Keep
+      // the next signed-in ping inside the fresh-fix window while preserving
+      // the live-map row created above as its starting point.
+      await seedRiderLocation(S.rider.userId, { lat: 9.0505, lng: 7.4505 });
+      // The database enforces a two-second minimum interval between pings.
+      await new Promise((resolve) => setTimeout(resolve, 2_100));
+      const moved = { lat: 9.0515, lng: 7.4515 };
+      ok(
+        await S.rider.db.rpc("update_rider_location", { p_lat: moved.lat, p_lng: moved.lng }),
+        "live location ping",
+      );
+      await expect.poll(() => livePosition, { timeout: 15_000 }).toMatchObject(moved);
+
+      const rapid = await S.rider.db.rpc("update_rider_location", { p_lat: moved.lat, p_lng: moved.lng });
+      expect(rapid.error?.code).toBe("55P03");
+
+      await new Promise((resolve) => setTimeout(resolve, 2_100));
+      const teleport = await S.rider.db.rpc("update_rider_location", { p_lat: 9.2, p_lng: 7.45 });
+      expect(teleport.error?.code).toBe("23514");
+      const stored = ok(
+        await svc().from("order_rider_locations").select("lat,lng").eq("order_id", S.orderId).single(),
+        "stored live location after rejected teleport",
+      );
+      expect(stored).toMatchObject(moved);
+    } finally {
+      await customerApi().db.removeChannel(locationChannel);
+    }
   });
 
   test("6c. picked up -> out for delivery -> arrived; the tracking page follows each step", async () => {

@@ -18,6 +18,26 @@ export interface OfferRow {
   expires_at: string;
 }
 
+/** Seed a synthetic rider coordinate for dispatch-matching scenarios. The
+ * full-cycle spec separately exercises location writes through the rider RPC. */
+export async function seedRiderLocation(riderId: string, at: { lat: number; lng: number }): Promise<void> {
+  const point = `POINT(${at.lng} ${at.lat})`;
+  ok(
+    await serviceClient()
+      .from("riders")
+      .update({
+        current_location: point,
+        last_ping_at: new Date().toISOString(),
+        pending_location: null,
+        location_rebase_pending_at: null,
+      })
+      .eq("user_id", riderId)
+      .select("user_id")
+      .single(),
+    "seed synthetic rider location",
+  );
+}
+
 /** Every offer for the order, oldest ask first. */
 export async function offersFor(orderId: string): Promise<OfferRow[]> {
   return ok(

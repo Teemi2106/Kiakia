@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AuthLegal, AuthShell, AuthSwap } from "../_components/AuthShell";
 import { LiveOrderCard } from "../_components/AuthStage";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { accountRegistrationEnabled } from "@/lib/auth/signup-policy";
 import { LoginForm } from "../_components/LoginForm";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; oauth_error?: string }> }) {
   const params = await searchParams;
   const next = safeNextPath(params.next);
+  const registrationEnabled = accountRegistrationEnabled();
   const oauthError = params.oauth_error === "google" ? "Google sign-in did not complete. Please try again." : null;
   const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : "/register";
 
@@ -44,7 +46,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       }}
       title="Welcome back"
       subtitle="Enter your details to get back to fast, reliable delivery."
-      footer={<AuthSwap prompt="New to KiaKia?" href={registerHref} cta="Create an account" />}
+      footer={registrationEnabled ? (
+        <AuthSwap prompt="New to KiaKia?" href={registerHref} cta="Create an account" />
+      ) : (
+        <p className="text-center font-inter text-sm text-kk-cocoa">New account registration is disabled on the sandbox.</p>
+      )}
       legal={<AuthLegal verb="signing in," />}
     >
       <LoginForm next={next} oauthError={oauthError} />

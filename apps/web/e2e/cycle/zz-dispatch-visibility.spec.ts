@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { loginAs, loginAsAdmin, loginAsVendor } from "../fixtures";
 import { IN_AREA, assertLocalStack, cycleUsers } from "../support/cycle-env";
-import { liveOffer, offersFor, retireStaleDispatchOrders } from "../support/dispatch";
+import { liveOffer, offersFor, retireStaleDispatchOrders, seedRiderLocation } from "../support/dispatch";
 import { sendMonnifyWebhook, setMockTransaction } from "../support/monnify-webhook";
 import { accountBalanceKobo, assertStackSeeded, createDraftOrderViaApi, initPendingPayment, ok, serviceClient, signIn, type Signed } from "../support/supabase";
 
@@ -32,7 +32,7 @@ let rider2: Signed;
 
 async function setRider(rider: Signed, online: boolean, at?: { lat: number; lng: number }): Promise<void> {
   ok(await rider.db.rpc("set_rider_online", { p_is_online: online }), "set_rider_online");
-  if (online && at) ok(await rider.db.rpc("update_rider_location", { p_lat: at.lat, p_lng: at.lng }), "update_rider_location");
+  if (online && at) await seedRiderLocation(rider.userId, at);
 }
 
 /** Customer places and pays; the vendor accepts, prepares and marks it ready (as the app's actions do); the wait clock is backdated past the 60 s the status view requires. */

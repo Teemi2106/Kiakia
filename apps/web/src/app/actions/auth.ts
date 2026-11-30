@@ -14,6 +14,7 @@ import { serverEnv } from "@/lib/env.server";
 import { getRoles, hasRole, isPureRider, VENDOR_ROLES } from "@/lib/auth/dal";
 import { clearActiveRole, setActiveRole } from "@/lib/auth/active-role";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { accountRegistrationEnabled } from "@/lib/auth/signup-policy";
 
 /**
  * Email + password, per the Figma registration/login screens (switched
@@ -63,6 +64,10 @@ function signupPending(email: string): FormState {
 }
 
 export async function registerAction(_prevState: FormState, formData: FormData): Promise<FormState> {
+  if (!accountRegistrationEnabled()) {
+    return { error: "New account registration is currently unavailable." };
+  }
+
   const parsed = customerRegisterSchema.safeParse({
     fullName: formData.get("fullName"),
     email: formData.get("email"),
@@ -114,6 +119,10 @@ export async function registerAction(_prevState: FormState, formData: FormData):
  * both just get a Supabase auth user until /onboarding grants a vendor role.
  */
 export async function vendorRegisterAction(_prevState: FormState, formData: FormData): Promise<FormState> {
+  if (!accountRegistrationEnabled()) {
+    return { error: "New account registration is currently unavailable." };
+  }
+
   const parsed = registerSchema.safeParse({
     fullName: formData.get("fullName"),
     email: formData.get("email"),
@@ -156,6 +165,10 @@ export async function vendorRegisterAction(_prevState: FormState, formData: Form
  * needed afterwards.
  */
 async function verifySignupCode(formData: FormData): Promise<FormState | null> {
+  if (!accountRegistrationEnabled()) {
+    return { error: "New account registration is currently unavailable." };
+  }
+
   const email = emailSchema.safeParse(formData.get("email"));
   const code = otpCodeSchema.safeParse(formData.get("code"));
 
@@ -193,6 +206,10 @@ export async function vendorVerifyEmailAction(_prevState: FormState, formData: F
 }
 
 export async function resendSignupCodeAction(_prevState: FormState, formData: FormData): Promise<FormState> {
+  if (!accountRegistrationEnabled()) {
+    return { success: "If an account can receive a code, check your inbox and spam folder." };
+  }
+
   const email = emailSchema.safeParse(formData.get("email"));
   if (!email.success) {
     return { error: "Something went wrong. Please start again." };

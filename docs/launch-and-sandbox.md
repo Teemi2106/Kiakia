@@ -34,6 +34,14 @@ from Production, using the variable names in `apps/web/.env.example`:
 - Use sandbox payment credentials and test-only service credentials in Preview.
 - In Supabase Auth, allow `https://sandbox.kiakia.ng/auth/callback**` as a
   redirect URL and set the sandbox project’s site URL accordingly.
+- Disable **Allow new users to sign up** in the hosted sandbox Supabase Auth
+  settings. This blocks new email and Google accounts while existing accounts
+  can still sign in. The `supabase/config.toml` setting also disables signups
+  for local Supabase. Hosted settings sync from this file only if Supabase
+  Branching/config sync is connected to the Git branch; otherwise, apply the
+  setting in the sandbox project dashboard. The web app hides registration
+  forms and rejects direct signup actions when the Vercel branch is `sandbox`
+  or the site URL is `sandbox.kiakia.ng`.
 
 Production keeps the existing marketing pages and environment. When KiaKia is
 ready to accept customers and vendors, restore the app-entry links in the

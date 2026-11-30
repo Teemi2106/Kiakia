@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { AuthLegal, AuthShell, AuthSwap } from "../_components/AuthShell";
 import { DeliveryCodeCard } from "../_components/AuthStage";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { accountRegistrationEnabled } from "@/lib/auth/signup-policy";
 import { RegisterForm } from "../_components/RegisterForm";
+import { SignupUnavailableNotice } from "../_components/SignupUnavailableNotice";
 
 export const metadata: Metadata = {
   title: "Create an account",
@@ -19,6 +21,7 @@ export const metadata: Metadata = {
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string; oauth_error?: string }> }) {
   const params = await searchParams;
   const next = safeNextPath(params.next);
+  const registrationEnabled = accountRegistrationEnabled();
   const oauthError = params.oauth_error === "google" ? "Google sign-in did not complete. Please try again." : null;
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
 
@@ -43,12 +46,20 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         panel: <DeliveryCodeCard />,
         footnote: "Free to join. No subscription, no card stored until you order.",
       }}
-      title="Create your account"
-      subtitle="Two minutes now, and every order after this one takes seconds."
+      title={registrationEnabled ? "Create your account" : "Registration is closed"}
+      subtitle={
+        registrationEnabled
+          ? "Two minutes now, and every order after this one takes seconds."
+          : "New accounts are currently disabled on the sandbox."
+      }
       footer={<AuthSwap prompt="Already have an account?" href={loginHref} cta="Sign in" />}
-      legal={<AuthLegal verb="creating an account," />}
+      legal={registrationEnabled ? <AuthLegal verb="creating an account," /> : undefined}
     >
-      <RegisterForm phoneOptional next={next} oauthError={oauthError} />
+      {registrationEnabled ? (
+        <RegisterForm phoneOptional next={next} oauthError={oauthError} />
+      ) : (
+        <SignupUnavailableNotice signInHref={loginHref} />
+      )}
     </AuthShell>
   );
 }

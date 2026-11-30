@@ -2,13 +2,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Bike, Loader2, MapPinOff, Store } from "lucide-react";
 import { isTerminalStatus, type OrderStatus } from "@kiakia/domain";
 import { clientEnv } from "@/lib/env.client";
 import { useDrivingRoute } from "@/lib/maps/directions";
 import { useOrderTracking } from "./useOrderTracking";
 import { trackingPhaseFor } from "./trackingPhase";
+import { isRiderLocationStale, riderLocationAgeMs } from "./locationFreshness";
 
 // mapbox-gl touches `window` at import time and cannot be server-rendered.
 // Next 16's own lazy-loading guide is explicit that `ssr: false` is only
@@ -56,6 +57,11 @@ function formatDriveMinutes(durationS: number): string {
   return `${minutes} min`;
 }
 
+function formatLastSeen(ageMs: number): string {
+  const minutes = Math.max(1, Math.floor(ageMs / 60_000));
+  return minutes === 1 ? "about a minute ago" : `${minutes} minutes ago`;
+}
+
 /**
  * Renders the live-tracking map. Which leg it draws switches with the order's
  * own status (see trackingPhase.ts): kitchen -> your address while the food is
@@ -97,14 +103,27 @@ function TrackedMap({
   variant: "desktop" | "mobile";
 }) {
   const tracking = useOrderTracking(orderId);
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const updateNow = () => setNow(Date.now());
+    updateNow();
+    const interval = setInterval(updateNow, 5_000);
+    return () => clearInterval(interval);
+  }, []);
 
   const effectiveStatus = tracking.status ?? fallbackStatus;
   const terminal = isTerminalStatus(effectiveStatus);
   const phase = trackingPhaseFor(effectiveStatus);
+  const riderAgeMs = riderLocationAgeMs(tracking.riderUpdatedAt, now);
+  const riderLocationStale = !terminal && tracking.rider !== null &&
+    isRiderLocationStale(tracking.riderUpdatedAt, now);
 
   // Once an order is terminal, order_rider_locations has already been cleared
   // server-side (0026's trigger) — never render a stale pin.
-  const rider = terminal ? null : tracking.rider;
+  // A non-terminal but old location is also hidden, since the last point is
+  // not evidence of where the rider is now.
+  const rider = terminal || riderLocationStale ? null : tracking.rider;
   const deliveringToCustomer = phase === "to_customer";
   const legOrigin = deliveringToCustomer ? rider : tracking.vendor;
 
@@ -176,9 +195,18 @@ function TrackedMap({
         </div>
       )}
 
-      {!terminal && tracking.realtimeStatus === "disconnected" && (
-        <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-kk-ink-deep/90 px-3 py-1 font-inter text-xs font-medium text-white shadow-lg">
-          Reconnecting live updates…
+      {!terminal && (riderLocationStale || tracking.realtimeStatus === "disconnected") && (
+        <div className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 flex-col items-center gap-2">
+          {riderLocationStale && (
+            <div className="rounded-full bg-kk-ink-deep/90 px-3 py-1 font-inter text-xs font-medium text-white shadow-lg">
+              Rider location is delayed{riderAgeMs !== null && Number.isFinite(riderAgeMs) ? ` · last updated ${formatLastSeen(riderAgeMs)}` : ""}
+            </div>
+          )}
+          {tracking.realtimeStatus === "disconnected" && (
+            <div className="rounded-full bg-kk-ink-deep/90 px-3 py-1 font-inter text-xs font-medium text-white shadow-lg">
+              Reconnecting live updates…
+            </div>
+          )}
         </div>
       )}
     </div>

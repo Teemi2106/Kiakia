@@ -21,6 +21,8 @@ export interface OrderTrackingState {
   vendor: LatLng | null;
   destination: LatLng | null;
   rider: LatLng | null;
+  /** Server timestamp for the last rider coordinate; null means unavailable. */
+  riderUpdatedAt: string | null;
   /**
    * Only meaningful once a Realtime subscription has actually been opened
    * (stays "connecting" forever for a terminal order — see the effect
@@ -48,6 +50,7 @@ const INITIAL_STATE: OrderTrackingState = {
   vendor: null,
   destination: null,
   rider: null,
+  riderUpdatedAt: null,
   realtimeStatus: "connecting",
 };
 
@@ -137,6 +140,7 @@ export function useOrderTracking(orderId: string | undefined): OrderTrackingStat
         vendor: toLatLng(data.vendor_lat, data.vendor_lng),
         destination: toLatLng(data.destination_lat, data.destination_lng),
         rider: toLatLng(data.rider_lat, data.rider_lng),
+        riderUpdatedAt: data.rider_updated_at,
       }));
 
       return status;
@@ -206,12 +210,16 @@ export function useOrderTracking(orderId: string | undefined): OrderTrackingStat
             if (payload.eventType === "DELETE") {
               // The order just reached a terminal status and 0026's trigger
               // cleared this row — stop showing a rider position, not an error.
-              setState((s) => ({ ...s, rider: null }));
+              setState((s) => ({ ...s, rider: null, riderUpdatedAt: null }));
               return;
             }
             const row = payload.new as Partial<RiderLocationRow>;
             if (typeof row.lat !== "number" || typeof row.lng !== "number") return;
-            setState((s) => ({ ...s, rider: { lat: row.lat as number, lng: row.lng as number } }));
+            setState((s) => ({
+              ...s,
+              rider: { lat: row.lat as number, lng: row.lng as number },
+              riderUpdatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
+            }));
           },
         )
         .subscribe((subscribeStatus) => {

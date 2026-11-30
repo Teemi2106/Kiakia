@@ -6,9 +6,9 @@ import { assertLocalStack, cycleEnv, cycleUsers } from "./cycle-env";
  * throwaway local stack (assertLocalStack() runs before any client is built).
  *
  * Two kinds of client:
- *  - serviceClient(): the service-role key. Used ONLY for bootstrap (creating
- *    the superadmin) and for reading back ground truth (ledger, payments,
- *    notifications) to assert on. It is never used to drive the flow itself.
+ *  - serviceClient(): the service-role key. Used for bootstrap, reading ground
+ *    truth, seeding synthetic test fixtures, and the explicitly documented
+ *    scheduler fallback. User-action assertions still use signed-in clients.
  *  - signIn(): a real password sign-in, so every action under test runs
  *    through the same RLS / SECURITY DEFINER checks the production apps hit.
  *    The rider app is a separate repo; signing in here and calling its RPCs

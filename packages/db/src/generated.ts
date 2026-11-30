@@ -350,6 +350,9 @@ export interface Database {
           is_online: boolean;
           current_location: string | null;
           last_ping_at: string | null;
+          /** 0134: a post-outage location held private until a fresh confirmation arrives. */
+          pending_location: string | null;
+          location_rebase_pending_at: string | null;
           /** 0100: H3 cell (resolution 9) of current_location, kept by a trigger; null when unknown. */
           h3_cell: number | null;
           // rating_avg/rating_count (0073_order_ratings.sql) - maintained
@@ -373,6 +376,8 @@ export interface Database {
           is_online?: boolean;
           current_location?: string | null;
           last_ping_at?: string | null;
+          pending_location?: string | null;
+          location_rebase_pending_at?: string | null;
           h3_cell?: number | null;
           rating_avg?: number;
           rating_count?: number;
@@ -388,6 +393,8 @@ export interface Database {
           is_online?: boolean;
           current_location?: string | null;
           last_ping_at?: string | null;
+          pending_location?: string | null;
+          location_rebase_pending_at?: string | null;
           rating_avg?: number;
           rating_count?: number;
           bank_name?: string | null;

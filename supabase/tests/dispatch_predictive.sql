@@ -62,6 +62,22 @@ create function pg_temp.ev(p_n text, p_event text) returns bigint language sql a
   select count(*) from dispatch_events where order_id = pg_temp.oid(p_n) and event = p_event $$;
 create function pg_temp.live_rider(p_n text) returns uuid language sql as $$
   select rider_id from dispatch_offers where order_id = pg_temp.oid(p_n) and status = 'offered' $$;
+-- This suite deliberately simulates large rider moves to exercise ETA and
+-- arrival calculations. Seed the fixture directly rather than using the app
+-- RPC, whose GPS rate, speed and stale-rebase rules are covered separately.
+create function pg_temp.ping(p_rider text, p_lat double precision, p_lng double precision)
+returns void language plpgsql as $$
+declare
+  v_rider uuid := pg_temp.uid(p_rider);
+begin
+  update public.riders
+  set current_location = public.st_geogfromtext('POINT(' || p_lng || ' ' || p_lat || ')'),
+      last_ping_at = clock_timestamp(),
+      pending_location = null,
+      location_rebase_pending_at = null
+  where user_id = v_rider;
+  perform public._dispatch_rider_ping(v_rider, p_lat, p_lng);
+end $$;
 create function pg_temp.move(p_r text, p_dx numeric) returns void language sql as $$
   update riders set current_location = st_geogfromtext('POINT(' || (7.5 + p_dx) || ' 9.5)') where user_id = pg_temp.uid(p_r) $$;
 -- Run one statement as a signed-in user; returns the single text result or 'ERR:<sqlstate>'.
@@ -366,27 +382,19 @@ update orders set rider_id = pg_temp.uid('rb') where id = pg_temp.oid('15');
 select _dispatch_stamp_assigned_eta(pg_temp.oid('15'));
 select is(extract(epoch from ((pg_temp.at('15')).assigned_eta_at - now()))::int, 193, '(f) assigned ETA stamped: 193 s');
 update order_dispatch set expected_ready_at = now() + interval '60 seconds', eta_updated_at = now() - interval '31 seconds' where order_id = pg_temp.oid('15');
-select tests.authenticate_as('pt_rb');
-select update_rider_location(9.5, 7.56);
-reset role;
+select pg_temp.ping('rb', 9.5, 7.56);
 select is((pg_temp.at('15')).current_eta_at, now() + interval '1839 seconds', '(f) rider now 1839 s away: current_eta_at refreshed');
 select is((select data ->> 'step' from dispatch_events where order_id = pg_temp.oid('15') and event = 'eta_increased'), '5', '(f) eta_increased logged (step 5 = (1839-193)/300)');
 select is((select rider_id from orders where id = pg_temp.oid('15')), pg_temp.uid('rb'), '(f) still the same rider');
 select is((select count(*) from dispatch_offers where order_id = pg_temp.oid('15')), 0::bigint, '(f) nothing reassigned or re-offered');
 select is((pg_temp.at('15')).state, 'assigned', '(f) state stays assigned');
-select tests.authenticate_as('pt_rb');
-select update_rider_location(9.5, 7.56);
-reset role;
+select pg_temp.ping('rb', 9.5, 7.56);
 select is(pg_temp.ev('15', 'eta_increased'), 1::bigint, '(f) a ping within 30 s changes nothing');
 update order_dispatch set eta_updated_at = now() - interval '31 seconds' where order_id = pg_temp.oid('15');
-select tests.authenticate_as('pt_rb');
-select update_rider_location(9.5, 7.5601);
-reset role;
+select pg_temp.ping('rb', 9.5, 7.5601);
 select is(pg_temp.ev('15', 'eta_increased'), 1::bigint, '(f) the same 5-min step is not logged twice');
 update order_dispatch set eta_updated_at = now() - interval '31 seconds' where order_id = pg_temp.oid('15');
-select tests.authenticate_as('pt_rb');
-select update_rider_location(9.5, 7.62);
-reset role;
+select pg_temp.ping('rb', 9.5, 7.62);
 select is(pg_temp.ev('15', 'eta_increased'), 2::bigint, '(f) the next step (3618 s away) is logged');
 select is((select max((data ->> 'step')::int) from dispatch_events where order_id = pg_temp.oid('15') and event = 'eta_increased'), 11, '(f) step 11');
 
@@ -394,14 +402,10 @@ select pg_temp.accept('16');
 update orders set rider_id = pg_temp.uid('rg') where id = pg_temp.oid('16');
 select _dispatch_stamp_assigned_eta(pg_temp.oid('16'));
 update order_dispatch set expected_ready_at = now() + interval '60 seconds', eta_updated_at = now() - interval '31 seconds' where order_id = pg_temp.oid('16');
-select tests.authenticate_as('pt_rg');
-select update_rider_location(9.5, 7.509);     -- 327 s: only +134 s, under the 5 min margin
-reset role;
+select pg_temp.ping('rg', 9.5, 7.509);     -- 327 s: only +134 s, under the 5 min margin
 select is(pg_temp.ev('16', 'eta_increased'), 0::bigint, '(f) +134 s is under 5 minutes: no event');
 update order_dispatch set expected_ready_at = now() + interval '2 hours', eta_updated_at = now() - interval '31 seconds' where order_id = pg_temp.oid('16');
-select tests.authenticate_as('pt_rg');
-select update_rider_location(9.5, 7.62);      -- 3618 s but the food is not ready for 2 hours
-reset role;
+select pg_temp.ping('rg', 9.5, 7.62);      -- 3618 s but the food is not ready for 2 hours
 select is(pg_temp.ev('16', 'eta_increased'), 0::bigint, '(f) later than assigned but before the food is ready: no event');
 
 -- ---------------------------------------------------------------------------
@@ -412,23 +416,17 @@ select pg_temp.mk_order('17', 'rider_assigned', '711', '10 minutes', 'ro');
 update orders set ready_at = now() - interval '120 seconds' where id = pg_temp.oid('17');
 insert into order_dispatch (order_id, state, assigned_at, assigned_eta_at, expected_ready_at)
 values (pg_temp.oid('17'), 'assigned', now() - interval '5 minutes', now() + interval '200 seconds', now() - interval '2 minutes');
-select tests.authenticate_as('pt_ro');
-select update_rider_location(9.5, 7.5018);    -- 198 m: outside 100 m
-reset role;
+select pg_temp.ping('ro', 9.5, 7.5018);    -- 198 m: outside 100 m
 select is((pg_temp.at('17')).rider_arrived_vendor_at, null, 'arrival: 198 m away is not at the vendor');
-select tests.authenticate_as('pt_ro');
-select update_rider_location(9.5, 7.5005);    -- 55 m
-reset role;
+select pg_temp.ping('ro', 9.5, 7.5005);    -- 55 m
 select is((pg_temp.at('17')).rider_arrived_vendor_at, now(), 'arrival: the first ping within 100 m stamps rider_arrived_vendor_at');
 select is((select data ->> 'wait_seconds' from dispatch_events where order_id = pg_temp.oid('17') and event = 'rider_at_vendor'), '120',
   'arrival: rider_at_vendor with wait_seconds = arrival - ready_at = 120');
 update order_dispatch set rider_arrived_vendor_at = now() - interval '1 minute' where order_id = pg_temp.oid('17');
-select tests.authenticate_as('pt_ro');
-select update_rider_location(9.5, 7.5004);
-reset role;
+select pg_temp.ping('ro', 9.5, 7.5004);
 select is((pg_temp.at('17')).rider_arrived_vendor_at, now() - interval '1 minute', 'arrival: a later ping never re-stamps');
 select is(pg_temp.ev('17', 'rider_at_vendor'), 1::bigint, 'arrival: logged once');
-select is((select st_x(current_location::geometry) from riders where user_id = pg_temp.uid('ro')), 7.5004::float8, 'update_rider_location still updates the rider location');
+select is((select st_x(current_location::geometry) from public.riders where user_id = pg_temp.uid('ro')), 7.5004::float8, 'synthetic dispatch ping stores the fixture rider location');
 
 -- ---------------------------------------------------------------------------
 -- (g) nobody can arrive before the food is ready

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { loginAsAdmin, loginAsVendor } from "../fixtures";
 import { IN_AREA, assertLocalStack, cycleUsers } from "../support/cycle-env";
-import { advanceUntil, dispatchRow, lagosTime, liveOffer, offersFor, retireStaleDispatchOrders, setDispatchSettingAs } from "../support/dispatch";
+import { advanceUntil, dispatchRow, lagosTime, liveOffer, offersFor, retireStaleDispatchOrders, seedRiderLocation, setDispatchSettingAs } from "../support/dispatch";
 import { sendMonnifyWebhook, setMockTransaction } from "../support/monnify-webhook";
 import {
   assertStackSeeded,
@@ -46,7 +46,7 @@ let far: Signed; //  cycleUsers.rider2 (second nearest)
 
 async function setRider(rider: Signed, online: boolean, at?: { lat: number; lng: number }): Promise<void> {
   ok(await rider.db.rpc("set_rider_online", { p_is_online: online }), "set_rider_online");
-  if (online && at) ok(await rider.db.rpc("update_rider_location", { p_lat: at.lat, p_lng: at.lng }), "update_rider_location");
+  if (online && at) await seedRiderLocation(rider.userId, at);
 }
 
 async function gotoHydrated(page: Page, url: string): Promise<void> {
