@@ -1,11 +1,12 @@
 import "server-only";
 
-/**
- * Keep account creation closed on the sandbox deployment. The branch check
- * covers Vercel Preview deployments; the site URL check also covers custom
- * deployments that do not expose Vercel's system environment variables.
- */
+/** Email/password account creation stays available on every deployment. */
 export function accountRegistrationEnabled(): boolean {
+  return true;
+}
+
+/** Hide Google sign-in on the sandbox branch and its custom domain. */
+export function googleSignInEnabled(): boolean {
   if (process.env.VERCEL_GIT_COMMIT_REF?.toLowerCase() === "sandbox") {
     return false;
   }

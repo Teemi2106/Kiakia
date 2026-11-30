@@ -3,7 +3,7 @@ import { vendorLoginAction } from "@/app/actions/auth";
 import { AuthLegal, AuthShell, AuthSwap } from "@/app/(auth)/_components/AuthShell";
 import { VendorPayoutCard } from "@/app/(auth)/_components/AuthStage";
 import { LoginForm } from "@/app/(auth)/_components/LoginForm";
-import { accountRegistrationEnabled } from "@/lib/auth/signup-policy";
+import { accountRegistrationEnabled, googleSignInEnabled } from "@/lib/auth/signup-policy";
 
 export const metadata: Metadata = {
   title: "Vendor sign in",
@@ -45,7 +45,7 @@ export default async function VendorLoginPage({ searchParams }: { searchParams: 
       )}
       legal={<AuthLegal verb="signing in," />}
     >
-      <LoginForm action={vendorLoginAction} intent="vendor" oauthError={oauthError} />
+      <LoginForm action={vendorLoginAction} intent="vendor" oauthError={oauthError} showGoogleOAuth={googleSignInEnabled()} />
     </AuthShell>
   );
 }

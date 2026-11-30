@@ -5,7 +5,7 @@ import { AuthShell, AuthSwap } from "@/app/(auth)/_components/AuthShell";
 import { VendorPitchCard } from "@/app/(auth)/_components/AuthStage";
 import { RegisterForm } from "@/app/(auth)/_components/RegisterForm";
 import { SignupUnavailableNotice } from "@/app/(auth)/_components/SignupUnavailableNotice";
-import { accountRegistrationEnabled } from "@/lib/auth/signup-policy";
+import { accountRegistrationEnabled, googleSignInEnabled } from "@/lib/auth/signup-policy";
 
 export const metadata: Metadata = {
   title: "Become a Vendor",
@@ -61,7 +61,14 @@ export default async function VendorRegisterPage({ searchParams }: { searchParam
       ) : undefined}
     >
       {registrationEnabled ? (
-        <RegisterForm action={vendorRegisterAction} verifyAction={vendorVerifyEmailAction} signInHref="/vendor/login" intent="vendor" oauthError={oauthError} />
+        <RegisterForm
+          action={vendorRegisterAction}
+          verifyAction={vendorVerifyEmailAction}
+          signInHref="/vendor/login"
+          intent="vendor"
+          oauthError={oauthError}
+          showGoogleOAuth={googleSignInEnabled()}
+        />
       ) : (
         <SignupUnavailableNotice signInHref="/vendor/login" />
       )}

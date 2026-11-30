@@ -24,6 +24,7 @@ interface RegisterFormProps {
   next?: string | null;
   intent?: OAuthIntent;
   oauthError?: string | null;
+  showGoogleOAuth?: boolean;
 }
 
 export function RegisterForm({
@@ -33,6 +34,7 @@ export function RegisterForm({
   next = null,
   intent = "customer",
   oauthError = null,
+  showGoogleOAuth = true,
 }: RegisterFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
@@ -98,7 +100,9 @@ export function RegisterForm({
         <AuthSubmit pending={pending}>Create account</AuthSubmit>
       </form>
 
-      <OAuthButtons next={next} intent={intent} initialError={oauthError} />
+      {showGoogleOAuth ? (
+        <OAuthButtons next={next} intent={intent} initialError={oauthError} />
+      ) : null}
     </div>
   );
 }

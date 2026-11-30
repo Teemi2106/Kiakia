@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthLegal, AuthShell, AuthSwap } from "../_components/AuthShell";
 import { LiveOrderCard } from "../_components/AuthStage";
 import { safeNextPath } from "@/lib/auth/safe-next";
-import { accountRegistrationEnabled } from "@/lib/auth/signup-policy";
+import { accountRegistrationEnabled, googleSignInEnabled } from "@/lib/auth/signup-policy";
 import { LoginForm } from "../_components/LoginForm";
 
 export const metadata: Metadata = {
@@ -53,7 +53,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       )}
       legal={<AuthLegal verb="signing in," />}
     >
-      <LoginForm next={next} oauthError={oauthError} />
+      <LoginForm next={next} oauthError={oauthError} showGoogleOAuth={googleSignInEnabled()} />
     </AuthShell>
   );
 }

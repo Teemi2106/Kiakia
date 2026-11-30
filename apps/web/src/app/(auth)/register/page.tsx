@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthLegal, AuthShell, AuthSwap } from "../_components/AuthShell";
 import { DeliveryCodeCard } from "../_components/AuthStage";
 import { safeNextPath } from "@/lib/auth/safe-next";
-import { accountRegistrationEnabled } from "@/lib/auth/signup-policy";
+import { accountRegistrationEnabled, googleSignInEnabled } from "@/lib/auth/signup-policy";
 import { RegisterForm } from "../_components/RegisterForm";
 import { SignupUnavailableNotice } from "../_components/SignupUnavailableNotice";
 
@@ -56,7 +56,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       legal={registrationEnabled ? <AuthLegal verb="creating an account," /> : undefined}
     >
       {registrationEnabled ? (
-        <RegisterForm phoneOptional next={next} oauthError={oauthError} />
+        <RegisterForm phoneOptional next={next} oauthError={oauthError} showGoogleOAuth={googleSignInEnabled()} />
       ) : (
         <SignupUnavailableNotice signInHref={loginHref} />
       )}

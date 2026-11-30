@@ -24,9 +24,16 @@ interface LoginFormProps {
   next?: string | null;
   intent?: OAuthIntent;
   oauthError?: string | null;
+  showGoogleOAuth?: boolean;
 }
 
-export function LoginForm({ action = loginAction, next = null, intent = "customer", oauthError = null }: LoginFormProps) {
+export function LoginForm({
+  action = loginAction,
+  next = null,
+  intent = "customer",
+  oauthError = null,
+  showGoogleOAuth = true,
+}: LoginFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
   if (state.verifyEmail) {
@@ -78,7 +85,9 @@ export function LoginForm({ action = loginAction, next = null, intent = "custome
         <AuthSubmit pending={pending}>Sign in</AuthSubmit>
       </form>
 
-      <OAuthButtons next={next} intent={intent} initialError={oauthError} />
+      {showGoogleOAuth ? (
+        <OAuthButtons next={next} intent={intent} initialError={oauthError} />
+      ) : null}
     </div>
   );
 }
