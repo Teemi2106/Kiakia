@@ -23,6 +23,7 @@ function verified(overrides: Record<string, unknown> = {}) {
 function setup(options: {
   signatureValid?: boolean;
   transaction?: ReturnType<typeof verified>;
+  verificationError?: boolean;
   walletTopup?: { reference: string } | null;
   order?: { id: string } | null;
 } = {}) {
@@ -60,6 +61,7 @@ function setup(options: {
     },
     verifyTransaction: async (reference) => {
       calls.verifyTransaction.push(reference);
+      if (options.verificationError) throw new Error("provider unavailable");
       return verified(options.transaction) as never;
     },
     createStore: () => {
@@ -118,6 +120,8 @@ test("wrong currency and invalid or fractional-kobo amounts stop before database
     { label: "non-finite", overrides: { amountPaid: Number.NaN } },
     { label: "fractional kobo", overrides: { amountPaid: 1.001 } },
     { label: "unsafe integer", overrides: { amountPaid: Number.MAX_SAFE_INTEGER } },
+    { label: "empty transaction reference", overrides: { transactionReference: "" } },
+    { label: "empty payment reference", overrides: { paymentReference: "" } },
   ];
 
   for (const { label, overrides } of cases) {
@@ -129,6 +133,15 @@ test("wrong currency and invalid or fractional-kobo amounts stop before database
       assert.equal(calls.createStore, 0);
     });
   }
+});
+
+test("a provider response for a different transaction reference is rejected", async () => {
+  const { handler, calls } = setup({ transaction: verified({ transactionReference: "some-other-transaction" }) });
+  const response = await handler(request());
+
+  assert.equal(response.status, 422);
+  assert.equal(calls.createStore, 0);
+  assert.equal(calls.paymentCaptures.length, 0);
 });
 
 test("order capture uses the provider-verified amount, NGN kobo, and the idempotency key", async () => {
@@ -185,11 +198,37 @@ test("non-success events and unpaid transactions do not reach the database", asy
     assert.equal(response.status, 200);
     assert.equal(calls.createStore, 0);
   });
+
+  await t.test("partial provider payment is recorded for order reconciliation, not captured as settled", async () => {
+    const { handler, calls } = setup({ transaction: verified({ paymentStatus: "PARTIALLY_PAID", amountPaid: 12.34 }) });
+    const response = await handler(request());
+
+    assert.equal(response.status, 200);
+    assert.equal(calls.paymentCaptures.length, 1);
+    assert.deepEqual(calls.paymentCaptures[0], {
+      p_order_id: "order-row-1",
+      p_provider: "monnify",
+      p_provider_ref: "provider-transaction-1",
+      p_amount_kobo: 1234,
+      p_raw: verified({ paymentStatus: "PARTIALLY_PAID", amountPaid: 12.34 }),
+      p_idempotency_key: "ORDER-123",
+      p_channel: "card",
+    });
+  });
 });
 
 test("unknown payment references return not found without capturing", async () => {
   const { handler, calls } = setup({ order: null });
   const response = await handler(request());
   assert.equal(response.status, 404);
+  assert.equal(calls.paymentCaptures.length, 0);
+});
+
+test("provider verification failures return a retryable error without database access", async () => {
+  const { handler, calls } = setup({ verificationError: true });
+  const response = await handler(request());
+
+  assert.equal(response.status, 502);
+  assert.equal(calls.createStore, 0);
   assert.equal(calls.paymentCaptures.length, 0);
 });

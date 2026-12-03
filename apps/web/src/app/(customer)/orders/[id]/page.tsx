@@ -6,7 +6,7 @@ import { isDeliveredByStore } from "@/lib/customer/delivered-by";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapMonnifyPaymentMethod, verifyTransaction } from "@/lib/monnify";
 import { RealtimeRefresh } from "@/lib/realtime/RealtimeRefresh";
-import { formatNaira, isTerminalStatus, koboOf } from "@kiakia/domain";
+import { formatNaira, isTerminalStatus, koboOf, validateMonnifyPaymentReceipt } from "@kiakia/domain";
 import type { Json } from "@kiakia/db";
 import {
   Button,
@@ -49,7 +49,7 @@ async function tryCapturePendingPayment(orderId: string, orderCode: string): Pro
     .eq("idempotency_key", orderCode)
     .maybeSingle();
 
-  if (!payment || payment.status === "success" || !payment.provider_ref) return false;
+  if (!payment || payment.status === "success" || !payment.provider_ref || payment.provider !== "monnify") return false;
 
   let verified;
   try {
@@ -61,13 +61,22 @@ async function tryCapturePendingPayment(orderId: string, orderCode: string): Pro
     return false;
   }
 
-  if (verified.paymentStatus !== "PAID" && verified.paymentStatus !== "OVERPAID") return false;
+  if (verified.paymentStatus !== "PAID" && verified.paymentStatus !== "OVERPAID" && verified.paymentStatus !== "PARTIALLY_PAID") return false;
+
+  const receipt = validateMonnifyPaymentReceipt(verified, {
+    transactionReference: payment.provider_ref,
+    paymentReference: orderCode,
+  });
+  if (!receipt) {
+    console.error("tryCapturePendingPayment: verified Monnify receipt did not match the pending order", orderCode);
+    return false;
+  }
 
   const { error } = await admin.rpc("capture_payment", {
     p_order_id: orderId,
-    p_provider: payment.provider,
-    p_provider_ref: verified.transactionReference,
-    p_amount_kobo: Math.round(verified.amountPaid * 100), // Monnify's amountPaid is in Naira — see lib/monnify.ts header
+    p_provider: "monnify",
+    p_provider_ref: receipt.transactionReference,
+    p_amount_kobo: receipt.amountKobo,
     p_raw: verified as unknown as Json,
     p_idempotency_key: orderCode,
     p_channel: mapMonnifyPaymentMethod(verified.paymentMethod),

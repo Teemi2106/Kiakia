@@ -405,8 +405,8 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
 
   test("4d. a replayed webhook is idempotent: no second ledger transaction, no second credit", async () => {
     const before = await ledgerFor(S.orderId);
-    const replay = await sendMonnifyWebhook(S.transactionReference);
-    expect(replay.status).toBe(200);
+    const concurrent = await Promise.all(Array.from({ length: 4 }, () => sendMonnifyWebhook(S.transactionReference)));
+    expect(concurrent.map((response) => response.status)).toEqual([200, 200, 200, 200]);
     const again = await sendMonnifyWebhook(S.transactionReference);
     expect(again.status).toBe(200);
     const after = await ledgerFor(S.orderId);
@@ -424,6 +424,7 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     const paidKobo = side.total_kobo - 10_000; // ₦100 short
     await setMockTransaction({ paymentReference: side.code, paymentStatus: "PAID", amountPaidNaira: paidKobo / 100, paymentMethod: "ACCOUNT_TRANSFER" });
     expect((await sendMonnifyWebhook(ref)).status).toBe(200);
+    expect((await sendMonnifyWebhook(ref)).status).toBe(200);
 
     const after = ok(await svc().from("orders").select("status, payment_status").eq("id", side.id).single(), "side order");
     expect(after.status).toBe("draft"); // an underpaid order must NOT go to the kitchen
@@ -437,6 +438,25 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     await expect(admin.getByRole("heading", { name: "Problems to review" })).toBeVisible();
     await expect(admin.getByText(/paid only/i).first()).toBeVisible();
     await expect(admin.getByText(side.code).first()).toBeVisible();
+  });
+
+  test("4f. an overpayment funds only the order total and credits the excess once", async () => {
+    const item = ok(await svc().from("menu_items").select("id").eq("vendor_id", S.vendorId).eq("name", cycleUsers.dish.name).single(), "item");
+    const side = await createDraftOrderViaApi(customerApi(), { vendorId: S.vendorId, menuItemId: item.id, qty: 1, at: IN_AREA });
+    const ref = await initPendingPayment(side, (input) => setMockTransaction(input));
+    const overpaidKobo = side.total_kobo + 12_345;
+    await setMockTransaction({ paymentReference: side.code, paymentStatus: "OVERPAID", amountPaidNaira: overpaidKobo / 100, paymentMethod: "CARD" });
+
+    expect((await sendMonnifyWebhook(ref)).status).toBe(200);
+    expect((await sendMonnifyWebhook(ref)).status).toBe(200);
+
+    const paid = ok(await svc().from("orders").select("status, payment_status").eq("id", side.id).single(), "overpaid order");
+    expect(paid).toMatchObject({ status: "placed", payment_status: "paid" });
+    const ledger = await ledgerFor(side.id);
+    expect(netFor(ledger, { ownerType: "platform", kind: "escrow" })).toBe(side.total_kobo);
+    expect(netFor(ledger, { ownerType: "customer", kind: "wallet" })).toBe(12_345);
+    expect(unbalancedTransactions(ledger)).toEqual([]);
+    expect(ok(await svc().from("transactions").select("id").eq("order_id", side.id).eq("kind", "payment_capture"), "capture transaction")).toHaveLength(1);
   });
 
   // ------------------------------------------------------------------ 5/6

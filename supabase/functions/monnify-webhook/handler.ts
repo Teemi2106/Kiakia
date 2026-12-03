@@ -1,4 +1,5 @@
 import type { TransactionStatusResult } from "./monnify.ts";
+import { validateMonnifyPaymentReceipt } from "../../../packages/domain/src/monnify-payment.ts";
 
 type CaptureResult = { error: unknown | null };
 type PaymentMethod = "card" | "bank_transfer" | "ussd" | null;
@@ -72,17 +73,6 @@ async function readWebhookBody(request: Request): Promise<string | null> {
   return new TextDecoder().decode(bytes);
 }
 
-function amountPaidToKobo(payment: TransactionStatusResult): number | null {
-  if (payment.currency !== "NGN" || !Number.isFinite(payment.amountPaid) || payment.amountPaid <= 0) return null;
-
-  const amountInKobo = payment.amountPaid * 100;
-  const roundedKobo = Math.round(amountInKobo);
-  if (!Number.isSafeInteger(roundedKobo) || roundedKobo <= 0 || Math.abs(amountInKobo - roundedKobo) > 1e-7) {
-    return null;
-  }
-  return roundedKobo;
-}
-
 export function createMonnifyWebhookHandler(dependencies: MonnifyWebhookDependencies) {
   const logger = dependencies.logger ?? console;
 
@@ -111,25 +101,36 @@ export function createMonnifyWebhookHandler(dependencies: MonnifyWebhookDependen
       return Response.json({ error: "missing transactionReference" }, { status: 400 });
     }
 
-    const verified = await dependencies.verifyTransaction(transactionReference);
-    if (verified.paymentStatus !== "PAID" && verified.paymentStatus !== "OVERPAID") {
+    let verified: TransactionStatusResult;
+    try {
+      verified = await dependencies.verifyTransaction(transactionReference);
+    } catch {
+      logger.error("Monnify webhook: provider transaction verification failed", transactionReference);
+      return Response.json({ error: "transaction verification unavailable" }, { status: 502 });
+    }
+    if (verified.paymentStatus !== "PAID" && verified.paymentStatus !== "OVERPAID" && verified.paymentStatus !== "PARTIALLY_PAID") {
       return Response.json({ ok: true });
     }
 
-    const amountKobo = amountPaidToKobo(verified);
-    if (amountKobo === null) {
-      logger.error("Monnify webhook: invalid verified payment amount/currency", verified.paymentReference);
-      return Response.json({ error: "invalid payment amount" }, { status: 422 });
+    const receipt = validateMonnifyPaymentReceipt(verified, { transactionReference });
+    if (!receipt) {
+      logger.error("Monnify webhook: invalid verified payment receipt", transactionReference);
+      return Response.json({ error: "invalid verified payment receipt" }, { status: 422 });
     }
 
     const store = dependencies.createStore();
     const topup = await store.findWalletTopup(verified.paymentReference);
 
     if (topup) {
+      // A partial top-up is still open at the provider. Waiting for its final
+      // status avoids crediting an installment that may later be included in
+      // a larger cumulative amount.
+      if (receipt.paymentStatus === "PARTIALLY_PAID") return Response.json({ ok: true });
+
       const { error } = await store.captureWalletTopup({
         p_reference: topup.reference,
         p_provider_ref: verified.transactionReference,
-        p_amount_kobo: amountKobo,
+        p_amount_kobo: receipt.amountKobo,
         p_raw: verified,
       });
 
@@ -149,10 +150,10 @@ export function createMonnifyWebhookHandler(dependencies: MonnifyWebhookDependen
     const { error } = await store.capturePayment({
       p_order_id: order.id,
       p_provider: "monnify",
-      p_provider_ref: verified.transactionReference,
-      p_amount_kobo: amountKobo,
+      p_provider_ref: receipt.transactionReference,
+      p_amount_kobo: receipt.amountKobo,
       p_raw: verified,
-      p_idempotency_key: verified.paymentReference,
+      p_idempotency_key: receipt.paymentReference,
       p_channel: dependencies.mapPaymentMethod(verified.paymentMethod),
     });
 
