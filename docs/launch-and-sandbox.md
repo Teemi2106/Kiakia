@@ -7,8 +7,25 @@ the full app at `sandbox.kiakia.ng`; responses from that host are marked noindex
 
 ## Vercel setup
 
-Use the existing Vercel project linked to this repository; keep its current root
-directory and build settings:
+This checkout has no linked Vercel project metadata, so confirm the project in
+the authorized Vercel team dashboard before deploying. If a project already
+imports this repository, keep its current root directory and build settings;
+the repository does not reveal those dashboard values. If no project exists,
+import the repository through **Add New → Project** and configure the web app
+from the pnpm/Turborepo monorepo:
+
+- App root: `apps/web`; Framework Preset: Next.js.
+- Use the app's `build` script (`pnpm build`) and the default Next.js output.
+- Keep the root workspace lockfile and `packages/*` available to the build; if
+  Vercel asks, enable inclusion of source files outside the app root.
+- Set Node.js to a Vercel-supported 20.x version satisfying the repository's
+  `>=20.9.0` engine requirement.
+- Preserve the existing Production Branch and domains. Do not attach a
+  production domain to a second project or deploy this branch as Production.
+
+Vercel's [monorepo project setup](https://vercel.com/docs/monorepos) documents
+root-directory selection. This workspace has no Vercel CLI installed, so use
+the dashboard's Git integration for the Preview deployment.
 
 1. Keep the current production branch connected to `kiakia.ng` and
    `www.kiakia.ng`.

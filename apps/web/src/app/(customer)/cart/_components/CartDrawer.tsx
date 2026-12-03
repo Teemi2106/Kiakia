@@ -1,9 +1,24 @@
 // app/(customer)/cart/_components/CartDrawer.tsx
 "use client";
 
+import dynamic from "next/dynamic";
 import { X } from "lucide-react";
 import { useCustomerStore } from "@/lib/customer/CustomerStoreProvider";
-import { CartPanels } from "./CartPanels";
+
+const CartPanels = dynamic(
+  () => import("./CartPanels").then((module) => module.CartPanels),
+  {
+    loading: () => (
+      <div
+        role="status"
+        className="fixed inset-y-0 right-0 z-50 flex w-full items-center justify-center bg-kk-card text-sm text-kk-cocoa md:w-[420px]"
+      >
+        Loading your cart…
+      </div>
+    ),
+    ssr: false,
+  },
+);
 
 export function CartDrawer() {
   const isOpen = useCustomerStore((s) => s.cartOpen);

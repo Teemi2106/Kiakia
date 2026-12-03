@@ -192,7 +192,7 @@ function NewAddressForm({
   // a position). Fills state/city from where they are; the street is only
   // suggested when they haven't typed one.
   const {
-    locate: useMyLocation,
+    locate: requestLocation,
     locating,
     error: locationError,
   } = useDeviceLocation({
@@ -284,7 +284,7 @@ function NewAddressForm({
           type="button"
           onClick={() => {
             manualLocationSelected.current = false;
-            useMyLocation();
+            requestLocation();
           }}
           disabled={locating}
           className="flex items-center gap-2 self-start rounded-xl border border-kk-line px-3 py-2 font-inter text-sm font-medium text-kk-ink transition-colors hover:border-kk-red hover:text-kk-red-ink disabled:opacity-50"

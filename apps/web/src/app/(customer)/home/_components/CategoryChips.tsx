@@ -1,6 +1,9 @@
 // app/(customer)/home/_components/CategoryChips.tsx
+"use client";
+
 import { cn } from "@kiakia/ui";
 import type { MealCategoryPreset } from "@kiakia/domain";
+import { useSearchParams } from "next/navigation";
 import {
   Bean,
   Cookie,
@@ -18,8 +21,8 @@ import {
   Wheat,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
 import { AutoSwipeRail } from "./AutoSwipeRail";
+import { HomeBrowseLink } from "./HomeBrowseLink";
 
 // Keyed by the same preset keys menu items are categorized under
 // (packages/domain/src/meal-categories.ts's MEAL_CATEGORIES) — falls back to
@@ -43,17 +46,11 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 interface CategoryChipsProps {
   categories: readonly MealCategoryPreset[];
-  activeCategory?: string;
-  preserveParams?: Record<string, string | undefined>;
 }
 
-function hrefFor(categoryKey: string | null, preserveParams?: Record<string, string | undefined>) {
-  const params = new URLSearchParams();
-  if (preserveParams) {
-    for (const [key, value] of Object.entries(preserveParams)) {
-      if (value) params.set(key, value);
-    }
-  }
+function hrefFor(categoryKey: string | null, currentParams: URLSearchParams) {
+  const params = new URLSearchParams(currentParams.toString());
+  params.delete("category");
   if (categoryKey) params.set("category", categoryKey);
   const qs = params.toString();
   return qs ? `/home?${qs}` : "/home";
@@ -65,7 +62,9 @@ function hrefFor(categoryKey: string | null, preserveParams?: Record<string, str
  * the same control looked like two different features depending on the
  * window, and every change had to be made twice.
  */
-export function CategoryChips({ categories, activeCategory, preserveParams }: CategoryChipsProps) {
+export function CategoryChips({ categories }: CategoryChipsProps) {
+  const searchParams = useSearchParams();
+  const selectedCategory = searchParams.get("category") ?? undefined;
   const items = [
     { key: null as string | null, label: "All" },
     ...categories.map((c) => ({ key: c.key as string | null, label: c.label })),
@@ -76,16 +75,15 @@ export function CategoryChips({ categories, activeCategory, preserveParams }: Ca
       <div className="relative">
         <AutoSwipeRail id="home-categories-rail" className="flex gap-2.5 overflow-x-auto pb-2 pr-10 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((item) => {
-            const isActive = item.key === (activeCategory ?? null);
+            const isActive = item.key === (selectedCategory ?? null);
             const Icon = item.key ? (CATEGORY_ICONS[item.key] ?? Utensils) : LayoutGrid;
-
             return (
-              <Link
+              <HomeBrowseLink
                 key={item.label}
-                href={hrefFor(item.key, preserveParams)}
+                href={hrefFor(item.key, new URLSearchParams(searchParams.toString()))}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex h-11 shrink-0 items-center gap-2 rounded-full border pl-2.5 pr-4 font-inter text-sm font-semibold transition-all duration-200",
+                  "flex h-11 shrink-0 items-center gap-2 rounded-full border pl-2.5 pr-4 font-inter text-sm font-semibold transition-all duration-200 active:duration-75",
                   isActive
                     ? "border-transparent bg-kk-red text-white shadow-[0_10px_22px_-12px_rgba(182,25,19,0.95)]"
                     : "border-kk-line/70 bg-kk-card text-kk-cocoa hover:-translate-y-0.5 hover:border-kk-red/40 hover:text-kk-ink",
@@ -100,7 +98,7 @@ export function CategoryChips({ categories, activeCategory, preserveParams }: Ca
                   <Icon className="size-4" />
                 </span>
                 {item.label}
-              </Link>
+              </HomeBrowseLink>
             );
           })}
         </AutoSwipeRail>

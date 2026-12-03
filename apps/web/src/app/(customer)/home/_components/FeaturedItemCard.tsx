@@ -21,11 +21,13 @@ export function FeaturedItemCard({
   vendor,
   dishName,
   dishImageUrl,
+  fetchPriority,
   className,
 }: {
   vendor: VendorCardVendor;
   dishName: string;
   dishImageUrl: string;
+  fetchPriority?: "high" | "low" | "auto";
   className?: string;
 }) {
   const openNow = isVendorOpenNow(vendor);
@@ -33,6 +35,8 @@ export function FeaturedItemCard({
   return (
     <Link
       href={`/vendors/${vendor.slug}`}
+      prefetch={false}
+      data-home-vendor-prefetch
       className={`group relative block aspect-4/5 overflow-hidden rounded-3xl bg-kk-sand transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_46px_-24px_rgba(90,25,20,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kk-red/45 focus-visible:ring-offset-2 ${className ?? ""}`}
     >
       <Image
@@ -40,6 +44,7 @@ export function FeaturedItemCard({
         alt=""
         fill
         sizes="(min-width: 640px) 260px, 60vw"
+        fetchPriority={fetchPriority}
         className="object-cover transition-transform duration-700 group-hover:scale-[1.07]"
       />
 

@@ -1,6 +1,60 @@
 @import "tailwindcss";
 @import "@kiakia/ui/tokens.css";
 
+/* The base WOFF2 files are the preloaded Latin subsets. These extended faces
+ * retain the original Google font coverage for accented Latin and currency
+ * characters without making extra files part of the initial preload. */
+@font-face {
+  font-family: "Sora Latin Extended";
+  src: url("./fonts/Sora-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sora Fallback";
+  src: local(Arial);
+  ascent-override: 85.29%;
+  descent-override: 25.5%;
+  line-gap-override: 0%;
+  size-adjust: 113.73%;
+}
+
+@font-face {
+  font-family: "Inter Latin Extended";
+  src: url("./fonts/Inter-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  src: local(Arial);
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
+
+@font-face {
+  font-family: "Geist Mono Latin Extended";
+  src: url("./fonts/GeistMono-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local(Arial);
+  ascent-override: 74.67%;
+  descent-override: 21.92%;
+  line-gap-override: 0%;
+  size-adjust: 134.59%;
+}
+
 /* `dark:` follows the scoped theme in tokens.css (explicit dark, or "system"
  * while the OS prefers dark) — not the OS preference alone, which Tailwind's
  * default would use and which would fire inside light-only screens. */
@@ -19,6 +73,10 @@
 body {
   background: var(--color-surface);
   color: var(--color-ink);
+}
+
+#home-categories-rail a:active {
+  transform: scale(0.97) !important;
 }
 
 /* Mobile Safari exposes the document canvas during safe-area and overscroll

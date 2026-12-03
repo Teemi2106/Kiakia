@@ -1,7 +1,7 @@
 "use client";
 
 import type { Json } from "@kiakia/db";
-import { createClient } from "./supabase/client";
+import type { createClient as createSupabaseClient } from "./supabase/client";
 
 /**
  * Client-side cart writes, straight through RLS ("manage own cart" /
@@ -54,6 +54,23 @@ export type CartResult = { ok: true } | { ok: false; error: string };
 
 const OK: CartResult = { ok: true };
 
+type CartClient = ReturnType<typeof createSupabaseClient>;
+
+async function runCartWrite(
+  message: string,
+  write: (client: CartClient) => PromiseLike<{ error: { message: string } | null }>,
+): Promise<CartResult> {
+  try {
+    const { createClient } = await import("./supabase/client");
+    const { error } = await write(createClient());
+    return failed(error, message);
+  } catch {
+    // A missing lazy chunk or a rejected client call follows the same rollback
+    // path as a database error; the store still owns the optimistic feedback.
+    return { ok: false, error: message };
+  }
+}
+
 function failed(error: { message: string } | null, message: string): CartResult {
   return error ? { ok: false, error: message } : OK;
 }
@@ -61,46 +78,43 @@ function failed(error: { message: string } | null, message: string): CartResult 
 /** Ids are minted by the caller so a line can be shown, and edited, before
  * its insert has come back. */
 export async function createCart(cartId: string, customerId: string, vendorId: string): Promise<CartResult> {
-  const { error } = await createClient()
-    .from("carts")
-    .insert({ id: cartId, customer_id: customerId, vendor_id: vendorId, status: "open" });
-  return failed(error, "Could not start a new cart.");
+  return runCartWrite("Could not start a new cart.", (client) =>
+    client.from("carts").insert({ id: cartId, customer_id: customerId, vendor_id: vendorId, status: "open" }),
+  );
 }
 
 export async function abandonCart(cartId: string): Promise<CartResult> {
-  const { error } = await createClient().from("carts").update({ status: "abandoned" }).eq("id", cartId);
-  return failed(error, "Could not clear your cart.");
+  return runCartWrite("Could not clear your cart.", (client) =>
+    client.from("carts").update({ status: "abandoned" }).eq("id", cartId),
+  );
 }
 
 export async function insertCartLine(cartId: string, line: CartLineItem): Promise<CartResult> {
-  const { error } = await createClient().from("cart_items").insert({
-    id: line.id,
-    cart_id: cartId,
-    menu_item_id: line.menu_item_id,
-    name_snapshot: line.name_snapshot,
-    unit_price_kobo: line.unit_price_kobo,
-    qty: line.qty,
-    options_snapshot: line.options_snapshot,
-    line_total_kobo: line.line_total_kobo,
-  });
-  return failed(error, "Could not add item to cart.");
+  return runCartWrite("Could not add item to cart.", (client) =>
+    client.from("cart_items").insert({
+      id: line.id,
+      cart_id: cartId,
+      menu_item_id: line.menu_item_id,
+      name_snapshot: line.name_snapshot,
+      unit_price_kobo: line.unit_price_kobo,
+      qty: line.qty,
+      options_snapshot: line.options_snapshot,
+      line_total_kobo: line.line_total_kobo,
+    }),
+  );
 }
 
 /** `unitPriceKobo` only feeds the display total — place_order() re-derives every price. */
 export async function setCartLineQty(lineId: string, qty: number, unitPriceKobo: number): Promise<CartResult> {
-  const { error } = await createClient()
-    .from("cart_items")
-    .update({ qty, line_total_kobo: unitPriceKobo * qty })
-    .eq("id", lineId);
-  return failed(error, "Could not update quantity.");
+  return runCartWrite("Could not update quantity.", (client) =>
+    client.from("cart_items").update({ qty, line_total_kobo: unitPriceKobo * qty }).eq("id", lineId),
+  );
 }
 
 export async function deleteCartLine(lineId: string): Promise<CartResult> {
-  const { error } = await createClient().from("cart_items").delete().eq("id", lineId);
-  return failed(error, "Could not remove item.");
+  return runCartWrite("Could not remove item.", (client) => client.from("cart_items").delete().eq("id", lineId));
 }
 
 export async function deleteAllCartLines(cartId: string): Promise<CartResult> {
-  const { error } = await createClient().from("cart_items").delete().eq("cart_id", cartId);
-  return failed(error, "Could not clear your cart.");
+  return runCartWrite("Could not clear your cart.", (client) => client.from("cart_items").delete().eq("cart_id", cartId));
 }

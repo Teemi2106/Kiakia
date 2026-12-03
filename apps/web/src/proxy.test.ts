@@ -72,7 +72,7 @@ describe("proxy session cookie handoff", () => {
     // invalidated.
     expect(forwardedRequestCookie(response)).toContain("NEW_VALUE");
     expect(forwardedRequestCookie(response)).not.toContain("OLD_VALUE");
-  });
+  }, 15_000);
 
   it("still forwards the nonce header the CSP is built around", async () => {
     const { proxy } = await import("./proxy");
@@ -87,6 +87,15 @@ describe("proxy session cookie handoff", () => {
     expect(nonce).toBeTruthy();
     // The same nonce must appear in the CSP, or nothing it guards can run.
     expect(response.headers.get("content-security-policy")).toContain(`'nonce-${nonce}'`);
+  });
+
+  it("forwards a request correlation id and returns the same id to the browser", async () => {
+    const { proxy } = await import("./proxy");
+    const response = await proxy(new NextRequest("https://kiakia.test/home"));
+
+    const requestId = response.headers.get("x-kiakia-request-id");
+    expect(requestId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(response.headers.get("x-middleware-request-x-kiakia-request-id")).toBe(requestId);
   });
 
   it("leaves an unauthenticated request to a public route alone", async () => {

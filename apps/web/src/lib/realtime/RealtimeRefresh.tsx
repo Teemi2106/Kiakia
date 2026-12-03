@@ -3,7 +3,9 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import type { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
+
+type BrowserSupabaseClient = ReturnType<typeof createBrowserSupabaseClient>;
 
 export interface RealtimeRefreshProps {
   /** The table to watch, e.g. "orders". */
@@ -47,8 +49,8 @@ export function RealtimeRefresh({ table, filter, topic, enabled = true }: Realti
     if (!enabled) return;
 
     let cancelled = false;
-    const supabase = createClient();
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let supabase: BrowserSupabaseClient | null = null;
+    let channel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let retryAttempt = 0;
     let hasSubscribed = false;
@@ -66,14 +68,26 @@ export function RealtimeRefresh({ table, filter, topic, enabled = true }: Realti
     async function openChannel() {
       if (cancelled) return;
 
+      if (!supabase) {
+        try {
+          const { createClient } = await import("@/lib/supabase/client");
+          if (cancelled) return;
+          supabase = createClient();
+        } catch {
+          scheduleRetry();
+          return;
+        }
+      }
+      const client = supabase;
+
       // Await removal of any stale same-topic channel — left over from a
       // StrictMode double-invoked run of this effect, or from the drop we
       // are recovering from. See useOrderTracking.ts's identical guard.
-      const stale = supabase.getChannels().find((c) => c.topic === `realtime:${topic}`);
-      if (stale) await supabase.removeChannel(stale);
+      const stale = client.getChannels().find((c) => c.topic === `realtime:${topic}`);
+      if (stale) await client.removeChannel(stale);
       if (cancelled) return;
 
-      channel = supabase
+      channel = client
         .channel(topic)
         .on("postgres_changes", { event: "*", schema: "public", table, filter }, () => {
           router.refresh();
@@ -105,7 +119,7 @@ export function RealtimeRefresh({ table, filter, topic, enabled = true }: Realti
       cancelled = true;
       if (retryTimer) clearTimeout(retryTimer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      if (channel) supabase.removeChannel(channel);
+      if (channel && supabase) void supabase.removeChannel(channel);
     };
   }, [table, filter, topic, enabled, router]);
 

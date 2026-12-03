@@ -8,6 +8,7 @@ import { isMealCategoryKey, nairaToKobo, parseMenuPriceKobo } from "@kiakia/doma
 import type { FormState } from "@/app/actions/menu";
 import { requireAdminContext } from "@/lib/auth/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { invalidateHomeBrowseCache } from "@/lib/customer/home-browse";
 import { uploadVendorImage } from "@/lib/storage/vendor-media";
 
 const optionGroupsSchema = z.array(
@@ -121,6 +122,7 @@ export async function createAdminVendorMenuItemAction(_prevState: FormState, for
     return { error: "Could not add this menu item. Please try again." };
   }
 
+  invalidateHomeBrowseCache();
   revalidatePath(`/admin/vendors/${vendorId}`);
   revalidatePath(`/admin/vendors/${vendorId}/menu/new`);
   revalidatePath("/vendors/[slug]", "page");

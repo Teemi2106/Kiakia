@@ -40,6 +40,8 @@ export function buildContentSecurityPolicy(nonce: string, supabaseHostname: stri
 
   const directives: Record<string, string> = {
     "default-src": "'self'",
+    // Forwarding this policy on the render request lets Next nonce its
+    // framework and segment scripts, so strict-dynamic stays enabled.
     "script-src": `'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""} ${MONNIFY_ORIGINS.join(" ")}`,
     "style-src": "'self' 'unsafe-inline'", // Tailwind's runtime style injection has no nonce hook yet
     // data:/blob: already cover Mapbox's own raster/sprite image handling —

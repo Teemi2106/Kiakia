@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { setActiveRole } from "@/lib/auth/active-role";
 import { uploadVendorImage } from "@/lib/storage/vendor-media";
+import { invalidateHomeBrowseCache } from "@/lib/customer/home-browse";
 import type { Json } from "@kiakia/db";
 import { normalizeNigerianState } from "@kiakia/domain";
 
@@ -188,6 +189,7 @@ export async function updateVendorSettingsAction(_prevState: FormState, formData
     return { error: "Could not save your settings." };
   }
 
+  invalidateHomeBrowseCache();
   return { success: true };
 }
 
@@ -234,6 +236,7 @@ export async function updateVendorLocationAction(_prevState: FormState, formData
     return { error: "Could not update your store location." };
   }
 
+  invalidateHomeBrowseCache();
   return { success: true };
 }
 
@@ -293,6 +296,7 @@ export async function updateVendorOperatingHoursAction(_prevState: FormState, fo
   const { error } = await admin.from("vendors").update({ opening_hours: hours as unknown as Json }).eq("id", vendorId);
   if (error) return { error: "Could not save operating hours. Please try again." };
 
+  invalidateHomeBrowseCache();
   revalidatePath("/dashboard/settings");
   return { success: true };
 }

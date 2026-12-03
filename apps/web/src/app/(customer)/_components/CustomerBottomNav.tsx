@@ -32,7 +32,7 @@ export function CustomerBottomNav() {
         items={ITEMS}
         activeHref={pathname}
         LinkComponent={Link}
-        className="inset-x-6 bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-[72px] overflow-hidden rounded-[22px] border border-white/20 bg-[#24140d] bg-[linear-gradient(rgba(18,9,5,0.34),rgba(18,9,5,0.34)),url('/assets/nav-walnut.jpg')] bg-cover bg-center px-2 pb-0 shadow-[0_18px_40px_rgba(18,9,5,0.30)]"
+        className="inset-x-6 bottom-[max(1.5rem,env(safe-area-inset-bottom))] h-[72px] overflow-hidden rounded-[22px] border border-white/20 bg-[#24140d] bg-[radial-gradient(ellipse_at_18%_0%,rgba(255,255,255,0.055),transparent_55%),linear-gradient(180deg,#332116_0%,#24140d_58%,#1b0f0b_100%)] px-2 pb-0 shadow-[0_18px_40px_rgba(18,9,5,0.30)]"
         activeBgClassName="kk-liquid-tab"
         activeTextClassName="text-[#FFF7EF]"
         inactiveTextClassName="text-[#FFF7EF]/65"

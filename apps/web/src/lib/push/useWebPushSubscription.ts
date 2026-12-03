@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { clientEnv } from "@/lib/env.client";
 
 export type WebPushStatus =
@@ -21,6 +20,10 @@ export interface WebPushSubscriptionState {
 const PUSH_STATUS_EVENT = "kiakia:web-push-status";
 
 async function registerSubscription(subscription: PushSubscription) {
+  // Push is optional and absent for guests. Keep the Supabase browser client
+  // out of every route's initial chunk until an existing subscription must be
+  // synchronized with the account.
+  const { createClient } = await import("@/lib/supabase/client");
   const json = subscription.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
     throw new Error("The browser returned an incomplete notification subscription.");
@@ -166,6 +169,7 @@ export function useWebPushSubscription(enabled = true): WebPushSubscriptionState
 
       const endpoint = subscription.endpoint;
       await subscription.unsubscribe();
+      const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const { error: unregisterError } = await supabase.rpc("unregister_web_push_subscription", {
         p_endpoint: endpoint,

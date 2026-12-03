@@ -55,6 +55,18 @@ describe("buildContentSecurityPolicy", () => {
     expect(csp).toContain("'nonce-abc123nonce'");
   });
 
+  it("keeps Next chunk loading same-origin while inline scripts remain nonce-only", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const csp = buildContentSecurityPolicy("route-nonce", "abcd.supabase.co");
+    const scriptSrc = csp.split("; ").find((directive) => directive.startsWith("script-src"));
+
+    expect(scriptSrc).toContain("'self'");
+    expect(scriptSrc).toContain("'nonce-route-nonce'");
+    expect(scriptSrc).toContain("'strict-dynamic'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc).not.toMatch(/(?:^|\s)https?:\/\/\*/);
+  });
+
   it("sets object-src to 'none' (blocks Flash/plugin-based XSS vectors)", () => {
     const csp = buildContentSecurityPolicy("n", "abcd.supabase.co");
     expect(csp).toContain("object-src 'none'");

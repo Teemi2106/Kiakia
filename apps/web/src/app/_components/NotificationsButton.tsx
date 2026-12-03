@@ -4,9 +4,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from "react";
 import { Bell, BellRing, CheckCheck } from "lucide-react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 import { useCustomerStore } from "@/lib/customer/CustomerStoreProvider";
 import { useWebPushSubscription } from "@/lib/push/useWebPushSubscription";
+import type { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
+
+type BrowserSupabaseClient = ReturnType<typeof createBrowserSupabaseClient>;
 
 interface Notification {
   id: string;
@@ -33,6 +35,8 @@ interface Notification {
 type Audience = { audience: "customer" } | { audience: "vendor"; vendorId: string };
 
 type NotificationsButtonProps = Audience & {
+  /** Open after loading when the customer clicked the lightweight placeholder. */
+  initiallyOpen?: boolean;
   /** Mobile dropdown offset; customer navigation includes a second search row. */
   mobileMenuTop?: number;
   /** Overrides for the two headers' different button treatments. */
@@ -99,14 +103,16 @@ function VendorNotifications(props: NotificationsButtonProps & { audience: "vend
 
   useEffect(() => {
     let cancelled = false;
-    void createClient()
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("vendor_id", vendorId)
-      .eq("is_read", false)
+    void import("@/lib/supabase/client")
+      .then(({ createClient }) => createClient()
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("vendor_id", vendorId)
+        .eq("is_read", false))
       .then(({ count }) => {
         if (!cancelled) setUnreadCount(count ?? 0);
-      });
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -127,15 +133,16 @@ function NotificationsMenu({
   iconClassName = "size-5 text-kk-cocoa sm:size-4",
   emptyMessage = "Nothing here yet — updates about your orders will show up as they happen.",
   mobileMenuTop = 56,
+  initiallyOpen = false,
   scope,
   unreadCount,
   setUnreadCount,
-}: Pick<NotificationsButtonProps, "buttonClassName" | "iconClassName" | "emptyMessage" | "mobileMenuTop"> & {
+}: Pick<NotificationsButtonProps, "buttonClassName" | "iconClassName" | "emptyMessage" | "mobileMenuTop" | "initiallyOpen"> & {
   scope: Scope;
   unreadCount: number;
   setUnreadCount: Dispatch<SetStateAction<number>>;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(initiallyOpen);
   const [items, setItems] = useState<Notification[]>([]);
   const feedLoaded = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -159,19 +166,23 @@ function NotificationsMenu({
     // the removal of any stale same-topic channel before subscribing again
     // closes that window.
     let cancelled = false;
-    const supabase = createClient();
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let supabase: BrowserSupabaseClient | null = null;
+    let channel: ReturnType<BrowserSupabaseClient["channel"]> | null = null;
 
-    void (async () => {
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      if (cancelled) return;
+      const client = createClient();
+      supabase = client;
+      void (async () => {
       // Topic carries the column too, so a user who is both a customer and
       // vendor staff runs two distinct channels rather than one that the
       // dedupe-by-topic in supabase.channel() would collapse.
       const topic = `notifications:${column}:${value}`;
-      const stale = supabase.getChannels().find((c) => c.topic === `realtime:${topic}`);
-      if (stale) await supabase.removeChannel(stale);
+      const stale = client.getChannels().find((c) => c.topic === `realtime:${topic}`);
+      if (stale) await client.removeChannel(stale);
       if (cancelled) return;
 
-      channel = supabase
+      channel = client
         .channel(topic)
         .on<Notification>(
           "postgres_changes",
@@ -190,11 +201,12 @@ function NotificationsMenu({
           },
         )
         .subscribe();
-    })();
+      })();
+    }).catch(() => undefined);
 
     return () => {
       cancelled = true;
-      if (channel) void supabase.removeChannel(channel);
+      if (channel && supabase) void supabase.removeChannel(channel);
     };
   }, [column, value, setUnreadCount]);
 
@@ -209,12 +221,33 @@ function NotificationsMenu({
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || !initiallyOpen || feedLoaded.current) return;
+    feedLoaded.current = true;
+    let cancelled = false;
+    void import("@/lib/supabase/client")
+      .then(({ createClient }) => createClient()
+        .from("notifications")
+        .select("id, order_id, title, body, is_read, created_at")
+        .eq(column, value)
+        .order("created_at", { ascending: false })
+        .limit(FEED_LIMIT))
+      .then(({ data }) => {
+        if (!cancelled) setItems(data ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [column, initiallyOpen, isOpen, value]);
+
   // The list is fetched on first open only; the count never needs it.
   async function handleOpen() {
     setIsOpen((open) => !open);
     if (feedLoaded.current || isOpen) return;
     feedLoaded.current = true;
 
+    const { createClient } = await import("@/lib/supabase/client");
     const { data } = await createClient()
       .from("notifications")
       .select("id, order_id, title, body, is_read, created_at")
@@ -230,6 +263,7 @@ function NotificationsMenu({
     setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
     setUnreadCount(0);
 
+    const { createClient } = await import("@/lib/supabase/client");
     const { error } = await createClient()
       .from("notifications")
       .update({ is_read: true })

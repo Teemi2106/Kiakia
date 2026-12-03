@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Sora, Inter, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ActionResponseBuffer } from "./_components/ActionResponseBuffer";
 import { getTheme } from "@/lib/theme";
@@ -11,22 +11,32 @@ import { getTheme } from "@/lib/theme";
  * / `--font-inter` in @kiakia/ui/tokens.css, Tailwind emitted no rule for
  * either utility and all ~590 usages silently fell through to Geist.
  */
-const sora = Sora({
+const sora = localFont({
+  src: "./fonts/Sora-latin.woff2",
+  weight: "100 800",
   variable: "--font-sora-face",
-  subsets: ["latin"],
   display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Sora Latin Extended", "Sora Fallback", "Arial", "sans-serif"],
 });
 
-const inter = Inter({
+const inter = localFont({
+  src: "./fonts/Inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-inter-face",
-  subsets: ["latin"],
   display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Inter Latin Extended", "Inter Fallback", "Arial", "sans-serif"],
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/GeistMono-latin.woff2",
+  weight: "100 900",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
   display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  fallback: ["Geist Mono Latin Extended", "Geist Mono Fallback", "ui-monospace", "monospace"],
 });
 
 export const metadata: Metadata = {

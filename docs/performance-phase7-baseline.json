@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "captured_on": "2026-12-03",
+  "source_revision": "pre-commit local fixture snapshot captured on 2026-12-03",
+  "evidence_class": "local synthetic browser fixtures; not production or field data",
+  "raw_structured_events": "apps/web/test-results/phase7-perf.jsonl",
+  "fixture_suite": {
+    "command": "pnpm --filter web e2e:fixture-performance",
+    "result": {
+      "passed": 9,
+      "skipped": 1,
+      "failed": 0,
+      "skip_reason": "React profiler scenario runs separately"
+    },
+    "build": "Next.js 16.2.10 optimized Turbopack production fixture build",
+    "browser": "Chromium 151 headless on Windows",
+    "cpu_cores_reported": 8,
+    "service_workers": "blocked in fixture suite",
+    "data_source": "synthetic Playwright routes; no Supabase or production network"
+  },
+  "startup": {
+    "viewport_css_px": [1365, 900],
+    "cache_state": "same browser context; public data and HTTP assets warmed by first navigation",
+    "fixture_delays_ms": {
+      "cold_home": 180,
+      "cold_bootstrap": 3000,
+      "warm_home": 0
+    },
+    "samples": {
+      "cold": 10,
+      "warm": 20
+    },
+    "shell_usable_ms": {
+      "p50": 310.3,
+      "p95": 397.4,
+      "worst": 397.4
+    },
+    "cold_content_ready_ms": {
+      "p50": 854.1,
+      "p95": 1249.9,
+      "worst": 1249.9
+    },
+    "warm_content_ready_ms": {
+      "p50": 653.5,
+      "p95": 1317,
+      "worst": 1349.8
+    },
+    "warm_tail_trace_replay": {
+      "content_ready_ms": 672.1,
+      "long_task_total_ms": 63,
+      "lcp_ms": 756,
+      "cls": 0
+    },
+    "stale_cached_content_ready_ms": 1523.2,
+    "cold_browser_metrics": {
+      "ttfb_ms": 12.7,
+      "lcp_ms": 1012,
+      "lcp_element": "Featured dishes image",
+      "cls": 0.001,
+      "initial_script_transfer_bytes": 231456
+    },
+    "warm_browser_metric_distributions": {
+      "lcp_ms": {
+        "count": 20,
+        "p50": 732,
+        "p95": 1024,
+        "worst": 1036
+      },
+      "cls": {
+        "count": 20,
+        "p50": 0,
+        "p95": 0,
+        "worst": 0
+      },
+      "long_task_total_ms": {
+        "count": 20,
+        "p50": 58,
+        "p95": 113,
+        "worst": 133
+      }
+    }
+  },
+  "interactions": {
+    "cached_category_content_ready_ms": {
+      "count": 10,
+      "p50": 168.9,
+      "p95": 190.6,
+      "worst": 190.6,
+      "note": "Playwright click-to-visible-content measurement; repeated cached category selections made no additional filter request"
+    },
+    "search_ready_ms": 1038.9,
+    "measured_max_event_duration_ms": 168,
+    "cls": 0.001,
+    "offline_recovery": "passed"
+  },
+  "vendor_navigation": {
+    "fixture_menu_delay_ms": 260,
+    "samples_per_condition": 10,
+    "prefetched_open_ms": {
+      "p50": 218.3,
+      "p95": 294.5,
+      "worst": 294.5
+    },
+    "unprefetched_open_ms": {
+      "p50": 522.3,
+      "p95": 1327.7,
+      "worst": 1327.7
+    },
+    "rsc_requests_during_open": {
+      "prefetched": 0,
+      "unprefetched": 1
+    },
+    "previously_visited_open_ms": {
+      "count": 1,
+      "value": 158.4
+    },
+    "cart_feedback_ms": 178.4,
+    "constrained_connection": "menu prefetch skipped until user opened vendor"
+  },
+  "mobile_4x_cpu_3g_profile": {
+    "network": {
+      "rtt_ms": 180,
+      "down_kbps": 750,
+      "up_kbps": 250
+    },
+    "fixture_delays_ms": {
+      "home": 700,
+      "filter": 1200
+    },
+    "filter_click_to_fresh_results_ms": 4956.2,
+    "profile_longest_task_ms": 311,
+    "profile_long_task_count": 11,
+    "slowest_event_ms": 32,
+    "cdp_trace_longest_task_ms": 312,
+    "trace_script_event_total_ms": 2413.8,
+    "trace_layout_paint_total_ms": 1623.9,
+    "trace_note": "CDP tracing and Playwright instrumentation add overhead; background script parsing is not main-thread blocking"
+  },
+  "slow_network_filter_scenario": {
+    "viewport_css_px": [390, 844],
+    "network": {
+      "rtt_ms": 180,
+      "down_kbps": 750,
+      "up_kbps": 250,
+      "cpu_slowdown": 4
+    },
+    "fixture_delays_ms": {
+      "home": 700,
+      "filter": 8000,
+      "bootstrap": 1200
+    },
+    "samples": 1,
+    "shell_usable_ms": 2844.8,
+    "filtered_content_ready_ms": 17712.9,
+    "filter_click_to_fresh_results_ms": 14803.1,
+    "initial_lcp_ms": 2164,
+    "cls": 0,
+    "long_task_count": 7,
+    "long_task_total_ms": 1023,
+    "longest_observed_task_ms": 407,
+    "attribution": "Long Task API reports unknown:window; this run does not provide a component/function stack"
+  },
+  "long_task_investigation": {
+    "previously_reported_worst_ms": 916,
+    "repeated_untraced_slow_network_run_max_ms": 1646,
+    "final_full_suite_slow_network_run_max_ms": 407,
+    "final_mobile_profile_trace_max_ms": 312,
+    "largest_traced_main_thread_operation": {
+      "duration_ms": 312,
+      "operation": "React scheduler work in EvaluateScript followed by RunMicrotasks",
+      "bundle": "/_next/static/chunks/0txkb4omoz8hc.js",
+      "run_microtasks_ms": 300.1,
+      "bundle_is_minified": true
+    },
+    "largest_traced_browser_layout_ms": 235.6,
+    "large_layout_operation_ms": 235.6,
+    "react_profile": "Previously measured HomeBrowseExperience maximum commit 4.6 ms; no individual profiled React subtree accounts for the traced task",
+    "instrumentation_change": "Removed the 50 ms layout polling loop, which synchronously read bounding boxes and computed styles. ResizeObserver and MutationObserver remain.",
+    "conclusion": "The 916 ms observation was not reproduced consistently. Tracing identifies generated shared-bundle evaluation and browser layout as contributors, but the minified bundle and unknown Long Task API attribution do not identify a specific app function or component. DevTools/Playwright tracing and test probes also add work. No speculative product-code rewrite was justified."
+  },
+  "phase_comparison": {
+    "phase5_values_supplied_in_phase6_request": {
+      "warm_content_ready_ms": {
+        "p50": 1450,
+        "p95": 4860,
+        "sample_count": null
+      },
+      "cached_category_ms_p50": 211,
+      "prefetched_vendor_ms_p50": 259,
+      "previously_visited_vendor_ms": 168,
+      "initial_script_transfer_bytes_approx": 212000
+    },
+    "phase6_values_before_phase7_retest": {
+      "warm_content_ready_ms": {
+        "p50": 1697.3,
+        "p95": 3579.7,
+        "worst": 9052.4,
+        "sample_count": 20
+      },
+      "prefetched_vendor_ms": {
+        "p50": 319.3,
+        "p95": 426.1,
+        "sample_count": 10
+      },
+      "previously_visited_vendor_ms": 460.4,
+      "slow_mobile_shell_usable_ms": 3815.4,
+      "slow_mobile_filter_ready_ms": 21057.6,
+      "slow_mobile_filter_click_to_fresh_ms": 17022.5,
+      "slow_mobile_longest_task_ms": 916
+    },
+    "phase7_retest_interpretation": "The current run measured 654 ms warm p50, 1.317 s p95, 1.350 s worst; 218 ms prefetched vendor p50; 158 ms previously visited open; 169 ms cached-category click-to-content p50; and 2.845 s slow-mobile shell. These values do not reproduce the Phase 6 slow tail and are directionally better than the supplied Phase 5 figures. Historical sample counts and all fixture details are not available for every Phase 5 value, so treat cross-phase comparisons as directional rather than a controlled A/B."
+  },
+  "unmet_budgets": {
+    "initial_script_transfer_bytes_target": 200000,
+    "initial_script_transfer_bytes_measured": 231456,
+    "prefetched_vendor_target_ms": 150,
+    "prefetched_vendor_p50_ms": 218.3,
+    "previously_visited_vendor_target_ms": 100,
+    "previously_visited_vendor_ms_single_sample": 158.4,
+    "cached_category_target_ms": 100,
+    "cached_category_click_to_content_p50_ms": 168.9,
+    "slow_network_filtered_content_ms": 17712.9,
+    "note": "Slow-network filtered readiness includes an 8 s synthetic API delay and 4x CPU slowdown. It is not a production API latency estimate."
+  },
+  "production_readiness": {
+    "server_timing_and_request_correlation": "available behind KIAKIA_PERF_DIAGNOSTICS=1; short staging window only",
+    "supabase_fetch_timing": "resource/status/duration logged without URL or response data",
+    "field_lcp_cls_inp_collector": "not present; use staging browser tools until a telemetry destination and retention policy are approved",
+    "staging_baseline": "not captured; deployment/project region, devices, identities, and Preview access are not verified",
+    "database_backed_browser_tests": "not run; Docker and Supabase CLI are unavailable in this workspace",
+    "deployment": "not performed"
+  }
+}

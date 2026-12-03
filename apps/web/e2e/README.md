@@ -5,7 +5,11 @@ Two independent suites live here.
 | Suite | Config | Needs | Command |
 | --- | --- | --- | --- |
 | Golden paths (`customer-order`, `vendor-fulfillment`) | `playwright.config.ts` | a running app + a seeded project and the `E2E_CUSTOMER_*` / `E2E_VENDOR_*` env vars (see `fixtures.ts`) | `pnpm --filter web e2e` |
+| Fixture browser performance (`fixture-performance.spec.ts`) | `playwright.fixture.config.ts` | Playwright Chromium; no Supabase, Docker, test account, or `.env.local` values | `pnpm --filter web e2e:fixture-performance` |
+| Customer browse cache (`cycle/browse-cache.spec.ts`) | `playwright.cycle.config.ts` | the isolated local stack below | `pnpm --filter web e2e:browse` |
 | **Full cycle** (`cycle/full-cycle.spec.ts`) | `playwright.cycle.config.ts` | Docker only. It builds its own throwaway stack. | see below |
+
+The fixture performance command builds a separate production output with loopback URLs and dummy secrets, then starts it on port 3212. Playwright fulfils the public browse and bootstrap API requests in the browser context using local synthetic vendor, menu, image, search, availability, and delay fixtures. There is no fixture switch or fixture response code in production routes. The output directory is `.next-fixture-performance` and may be removed after the run. Results describe frontend behaviour against fixtures; they do not measure Supabase or production network performance.
 
 The default config ignores `e2e/cycle/**`, so `pnpm --filter web e2e` never starts the cycle.
 
@@ -84,6 +88,15 @@ pnpm --filter web e2e:cycle:up     # copy supabase/ to a temp workdir, start an 
 pnpm --filter web e2e:cycle        # start the mock + `next build && next start`, run the spec
 pnpm --filter web e2e:cycle:down   # supabase stop --no-backup on THAT stack only
 ```
+
+### Customer browsing cache
+
+This focused read-only spec uses the throwaway stack's synthetic `supabase/seed.sql` customer and vendor/menu
+fixtures (for example, `The Place` / `Jollof Rice`). Start the isolated stack with `e2e:cycle:up`, then run
+`pnpm --filter web e2e:browse`; stop it with `e2e:cycle:down`. It records menu-data request counts and click-to-menu
+render latency for a prefetched vendor, and checks that a revisit uses the cached public menu. The spec asserts the
+loopback/throwaway-stack guard before it opens the app. It does not change the seeded vendors, menus, cart, orders,
+or payments; the normal vendor-view analytics event may be recorded in the disposable local database.
 
 The first `up` pulls the Supabase images (several minutes); later ones take ~1.5 minutes. `e2e:cycle` builds the
 app (~1.5 minutes) before the spec starts, and the spec itself takes about five minutes.

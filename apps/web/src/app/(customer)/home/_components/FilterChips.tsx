@@ -1,8 +1,11 @@
 // app/(customer)/home/_components/FilterChips.tsx
+"use client";
+
 import { cn } from "@kiakia/ui";
 import { Check, Clock3, Star, Zap } from "lucide-react";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AutoSwipeRail } from "./AutoSwipeRail";
+import { HomeBrowseLink } from "./HomeBrowseLink";
 
 export interface HomeSearchParams {
   q?: string;
@@ -49,17 +52,13 @@ const CHIPS: ChipDef[] = [
  * Every chip here toggles a real column: open -> is_accepting_orders +
  * opening_hours, quick -> avg_prep_mins, sort -> rating_avg/rating_count.
  */
-export function FilterChips({ searchParams }: { searchParams: HomeSearchParams }) {
+export function FilterChips() {
+  const currentSearchParams = useSearchParams();
   return (
     <AutoSwipeRail id="home-filter-chips-rail" className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0">
         {CHIPS.map((chip) => {
-          const isActive = searchParams[chip.key] === chip.activeValue;
-          const params = new URLSearchParams();
-          if (searchParams.q) params.set("q", searchParams.q);
-          if (searchParams.category) params.set("category", searchParams.category);
-          if (searchParams.open) params.set("open", searchParams.open);
-          if (searchParams.quick) params.set("quick", searchParams.quick);
-          if (searchParams.sort) params.set("sort", searchParams.sort);
+          const isActive = currentSearchParams.get(chip.key) === chip.activeValue;
+          const params = new URLSearchParams(currentSearchParams.toString());
 
           if (isActive) {
             params.delete(chip.key);
@@ -70,7 +69,7 @@ export function FilterChips({ searchParams }: { searchParams: HomeSearchParams }
           const href = params.size > 0 ? `/home?${params.toString()}` : "/home";
 
           return (
-            <Link
+            <HomeBrowseLink
               key={chip.key}
               href={href}
               className={cn(
@@ -88,7 +87,7 @@ export function FilterChips({ searchParams }: { searchParams: HomeSearchParams }
                   under 30 min
                 </span>
               )}
-            </Link>
+            </HomeBrowseLink>
           );
         })}
     </AutoSwipeRail>

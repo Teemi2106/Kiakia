@@ -1,8 +1,9 @@
 import "server-only";
 import type { Database } from "@kiakia/db";
 import { type CookieOptions, createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { clientEnv } from "../env.client";
+import { getMeasuredSupabaseFetch } from "../performance/server";
 
 /**
  * Server Supabase client — anon key + the caller's own session cookie, so
@@ -17,9 +18,11 @@ import { clientEnv } from "../env.client";
  * be awaited by every caller.
  */
 export async function createClient() {
-  const cookieStore = await cookies();
+  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
+  const requestId = requestHeaders.get("x-kiakia-request-id") ?? undefined;
 
   return createServerClient<Database>(clientEnv.NEXT_PUBLIC_SUPABASE_URL, clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    global: { fetch: getMeasuredSupabaseFetch(requestId) },
     cookies: {
       getAll() {
         return cookieStore.getAll();

@@ -6,6 +6,7 @@ import { requireVendorContext, verifySession } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { uploadVendorImage } from "@/lib/storage/vendor-media";
+import { invalidateHomeBrowseCache } from "@/lib/customer/home-browse";
 import { InvalidMoneyError, isMealCategoryKey, nairaToKobo, parseMenuPriceKobo } from "@kiakia/domain";
 
 const PRICE_ERROR = "Enter a price between ₦0.01 and ₦1,000,000, in whole kobo.";
@@ -307,6 +308,7 @@ export async function createMenuItemAction(_prevState: FormState, formData: Form
   const optionGroupsError = await writeOptionGroups(item.id, parseOptionGroups(formData.get("optionGroups")));
   if (optionGroupsError) return { error: optionGroupsError };
 
+  invalidateHomeBrowseCache();
   revalidatePath("/dashboard/menu");
   redirect("/dashboard/menu");
 }
@@ -355,6 +357,7 @@ export async function updateMenuItemAction(_prevState: FormState, formData: Form
   const optionGroupsError = await writeOptionGroups(itemId, parseOptionGroups(formData.get("optionGroups")));
   if (optionGroupsError) return { error: optionGroupsError };
 
+  invalidateHomeBrowseCache();
   revalidatePath("/dashboard/menu");
   redirect("/dashboard/menu");
 }
@@ -375,6 +378,7 @@ export async function deleteMenuItemAction(vendorId: string, itemId: string): Pr
     }
     return { error: "Could not delete this item. Please try again." };
   }
+  invalidateHomeBrowseCache();
   revalidatePath("/dashboard/menu");
   return {};
 }
@@ -394,6 +398,7 @@ export async function toggleItemAvailabilityAction(vendorId: string, itemId: str
     .eq("vendor_id", vendorId)
     .select("id");
   if (error || !data || data.length === 0) throw new Error("Could not update this item.");
+  invalidateHomeBrowseCache();
   // No revalidatePath: the toggle already shows the new state, and a revalidate
   // would hold the response for a full re-render of the menu page. The next
   // visit to the menu fetches fresh data (dynamic pages are not client-cached).

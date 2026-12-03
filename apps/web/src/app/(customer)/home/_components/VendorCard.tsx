@@ -1,7 +1,7 @@
 // app/(customer)/home/_components/VendorCard.tsx
 import { Clock3, MapPin, Star } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { IntentPrefetchLink } from "./IntentPrefetchLink";
 import { isVendorOpenNow } from "../_lib/opening-hours";
 
 export interface VendorCardVendor {
@@ -48,8 +48,9 @@ export function VendorCard({ vendor }: { vendor: VendorCardVendor }) {
   const openNow = isVendorOpenNow(vendor);
 
   return (
-    <Link
+    <IntentPrefetchLink
       href={`/vendors/${vendor.slug}`}
+      data-home-vendor-prefetch
       className="group relative flex flex-col overflow-hidden rounded-3xl border border-kk-line/60 bg-kk-card transition-all duration-300 hover:-translate-y-1 hover:border-transparent hover:shadow-[0_26px_46px_-26px_rgba(90,25,20,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kk-red/45 focus-visible:ring-offset-2"
     >
       <div className="relative aspect-16/10 w-full overflow-hidden bg-kk-sand">
@@ -129,6 +130,6 @@ export function VendorCard({ vendor }: { vendor: VendorCardVendor }) {
           </span>
         </div>
       </div>
-    </Link>
+    </IntentPrefetchLink>
   );
 }

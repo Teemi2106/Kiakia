@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdminContext } from "@/lib/auth/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { invalidateHomeBrowseCache } from "@/lib/customer/home-browse";
 import { requestMonnifyRefundForOrder } from "@/lib/monnify-refund";
 import { field, rpcFailureMessage, type FormState } from "@/lib/admin/action-helpers";
 import { REFUND_STATUS_UNKNOWN } from "@/lib/admin/refund-messages";
@@ -53,6 +54,7 @@ export async function approveVendorAction(vendorId: string, _prevState: FormStat
   });
   if (error) return { error: rpcFailureMessage(error) };
 
+  invalidateHomeBrowseCache();
   revalidatePath("/admin/vendors");
   revalidatePath(`/admin/vendors/${input.id}`);
   return { success: true };
@@ -70,6 +72,7 @@ export async function rejectVendorAction(vendorId: string, _prevState: FormState
   });
   if (error) return { error: rpcFailureMessage(error) };
 
+  invalidateHomeBrowseCache();
   revalidatePath("/admin/vendors");
   revalidatePath(`/admin/vendors/${input.id}`);
   return { success: true };

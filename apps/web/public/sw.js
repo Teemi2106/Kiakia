@@ -1,11 +1,64 @@
 // public/sw.js
 //
-// Minimal Web Push service worker — this app has no offline/caching
-// strategy to speak of, so this file's only job is the two events push
-// notifications need: receiving one, and routing a tap on it. Registered
-// by lib/push/useWebPushSubscription.ts, scope "/", only after a customer
-// or vendor staff member explicitly opts in (NotificationsButton.tsx) —
-// never registered unconditionally on every page load.
+// Limited-purpose service worker. It only caches immutable, same-origin
+// Next static assets. HTML, RSC payloads, API requests, user data, and
+// transactional responses always go to the network. The same worker also
+// handles Web Push subscriptions.
+
+const STATIC_CACHE = "kiakia-static-v1";
+const STATIC_CACHE_PREFIX = "kiakia-static-";
+const MAX_CACHED_STATIC_ASSETS = 160;
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cacheNames = await caches.keys();
+      await Promise.all(
+        cacheNames
+          .filter((name) => name.startsWith(STATIC_CACHE_PREFIX) && name !== STATIC_CACHE)
+          .map((name) => caches.delete(name)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || request.cache === "reload" || request.cache === "no-store") return;
+
+  const url = new URL(request.url);
+  if (
+    url.origin !== self.location.origin ||
+    !url.pathname.startsWith("/_next/static/") ||
+    !/\.(?:m?js|css|woff2?|ttf|otf)$/i.test(url.pathname)
+  ) {
+    return;
+  }
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+
+      const response = await fetch(request);
+      const cacheControl = (response.headers.get("cache-control") ?? "").toLowerCase();
+      if (
+        response.ok &&
+        response.type === "basic" &&
+        cacheControl.includes("immutable") &&
+        !response.headers.has("set-cookie") &&
+        !/cookie/i.test(response.headers.get("vary") ?? "")
+      ) {
+        await cache.put(request, response.clone());
+        const keys = await cache.keys();
+        await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_CACHED_STATIC_ASSETS)).map((key) => cache.delete(key)));
+      }
+      return response;
+    })(),
+  );
+});
 
 self.addEventListener("push", (event) => {
   if (!event.data) return;

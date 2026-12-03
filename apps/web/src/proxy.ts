@@ -2,6 +2,7 @@ import type { Database } from "@kiakia/db";
 import { type CookieOptions, createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { clientEnv } from "./lib/env.client";
+import { getMeasuredSupabaseFetch, logServerTiming } from "./lib/performance/server";
 import { buildContentSecurityPolicy, generateNonce } from "./lib/security/csp";
 
 // "/home" and "/cart" are deliberately absent: browsing and filling a cart
@@ -31,6 +32,23 @@ function supabaseHost(): string | null {
 }
 
 export async function proxy(request: NextRequest) {
+  const diagnosticsEnabled = process.env.KIAKIA_PERF_DIAGNOSTICS === "1";
+  const proxyStartedAt = diagnosticsEnabled ? performance.now() : 0;
+  const requestId = crypto.randomUUID();
+  const pathname = request.nextUrl.pathname;
+  const routeGroup = pathname.startsWith("/vendors/")
+    ? "vendor_detail"
+    : pathname.startsWith("/dashboard")
+      ? "vendor"
+      : pathname.startsWith("/admin")
+        ? "admin"
+        : pathname.startsWith("/fleet")
+          ? "fleet"
+          : pathname.startsWith("/login") || pathname.startsWith("/signup")
+            ? "auth"
+            : pathname === "/home" || pathname === "/"
+              ? "home"
+              : "other";
   const isSandboxHost = request.nextUrl.hostname.toLowerCase() === "sandbox.kiakia.ng";
 
   // RFC 8058 one-click unsubscribe POSTs to the same /unsubscribe?token=... URL the confirm page lives at.
@@ -40,6 +58,7 @@ export async function proxy(request: NextRequest) {
     const target = request.nextUrl.clone();
     target.pathname = "/unsubscribe/one-click";
     const response = NextResponse.rewrite(target);
+    response.headers.set("X-Kiakia-Request-Id", requestId);
     if (isSandboxHost) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
     }
@@ -65,7 +84,12 @@ export async function proxy(request: NextRequest) {
    */
   function forwardRequest() {
     const headers = new Headers(request.headers);
+    headers.set("x-kiakia-request-id", requestId);
     headers.set("x-nonce", nonce);
+    // Next extracts the nonce from the request CSP while rendering and adds
+    // it to framework/page scripts. Setting CSP only on the response leaves
+    // dynamically loaded client chunks without a nonce under strict-dynamic.
+    headers.set("Content-Security-Policy", csp);
     return NextResponse.next({ request: { headers } });
   }
 
@@ -82,6 +106,7 @@ export async function proxy(request: NextRequest) {
       "⚠️  Supabase environment variables missing - skipping auth in development",
     );
     response.headers.set("Content-Security-Policy", csp);
+    response.headers.set("X-Kiakia-Request-Id", requestId);
     return response;
   }
 
@@ -90,6 +115,7 @@ export async function proxy(request: NextRequest) {
       clientEnv.NEXT_PUBLIC_SUPABASE_URL,
       clientEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       {
+        global: { fetch: getMeasuredSupabaseFetch(requestId) },
         cookies: {
           getAll() {
             return request.cookies.getAll();
@@ -130,6 +156,7 @@ export async function proxy(request: NextRequest) {
     // It is only the optimistic redirect: verifySession() in the DAL checks
     // the token again, and the DB-backed account checks guard what matters.
     let user = null;
+    const authStartedAt = diagnosticsEnabled ? performance.now() : 0;
     try {
       const { data } = await supabase.auth.getClaims();
       user = data?.claims ?? null;
@@ -139,9 +166,18 @@ export async function proxy(request: NextRequest) {
         authError instanceof Error ? authError.message : "Unknown error",
       );
       user = null;
+    } finally {
+      if (diagnosticsEnabled) {
+        const authDuration = performance.now() - authStartedAt;
+        logServerTiming("proxy_auth", authDuration, {
+          request_id: requestId,
+          route_group: routeGroup,
+          protected_route: requiresAuth(pathname),
+          has_claims: Boolean(user),
+        });
+        response.headers.set("Server-Timing", `proxy-auth;dur=${authDuration.toFixed(1)}`);
+      }
     }
-
-    const { pathname } = request.nextUrl;
 
     if (requiresAuth(pathname) && !user) {
       const loginUrl = new URL("/login", request.url);
@@ -172,8 +208,21 @@ export async function proxy(request: NextRequest) {
   }
 
   response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("X-Kiakia-Request-Id", requestId);
   if (isSandboxHost) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  if (diagnosticsEnabled) {
+    const totalDuration = performance.now() - proxyStartedAt;
+    logServerTiming("proxy_total", totalDuration, {
+      request_id: requestId,
+      route_group: routeGroup,
+    });
+    const existingTiming = response.headers.get("Server-Timing");
+    response.headers.set(
+      "Server-Timing",
+      [existingTiming, `proxy;dur=${totalDuration.toFixed(1)}`].filter(Boolean).join(", "),
+    );
   }
   return response;
 }

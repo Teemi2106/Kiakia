@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { SearchX } from "lucide-react";
 import { useCustomerStore } from "@/lib/customer/CustomerStoreProvider";
 import { plainLineFor } from "@/lib/customer/store";
@@ -9,8 +10,13 @@ import { VendorSidebar } from "./VendorSidebar";
 import { CategoryNav } from "./CategoryNav";
 import { MenuSearchBar } from "./MenuSearchBar";
 import { MenuSection } from "./MenuSection";
-import { ItemOptionsSheet } from "./ItemOptionsSheet";
 import type { MenuCategory, MenuItem, VendorSummary } from "./types";
+import { ReactRenderProfiler } from "@/lib/performance/ReactRenderProfiler";
+
+const ItemOptionsSheet = dynamic(
+  () => import("./ItemOptionsSheet").then((module) => module.ItemOptionsSheet),
+  { ssr: false, loading: () => null },
+);
 
 export function VendorMenu({
   vendor,
@@ -123,12 +129,15 @@ export function VendorMenu({
   );
 
   return (
-    <div className="flex flex-1 flex-col pb-24">
+    <ReactRenderProfiler id="VendorMenu">
+      <div className="flex flex-1 flex-col pb-24">
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
           {/* Sidebar */}
           <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-[320px]">
-            <VendorSidebar vendor={vendor} />
+            <ReactRenderProfiler id="VendorSidebar">
+              <VendorSidebar vendor={vendor} />
+            </ReactRenderProfiler>
           </aside>
 
           {/* Menu column */}
@@ -136,17 +145,24 @@ export function VendorMenu({
             {hasAnyItems && (
               <>
                 <div className="mb-4">
-                  <MenuSearchBar
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    vendorName={vendor.name}
-                  />
+                  <ReactRenderProfiler id="MenuSearchBar">
+                    <MenuSearchBar
+                      value={searchQuery}
+                      onChange={setSearchQuery}
+                      vendorName={vendor.name}
+                    />
+                  </ReactRenderProfiler>
                 </div>
-                <CategoryNav
-                  categories={nonEmptyCategories}
-                  activeId={activeCategoryId}
-                  onSelect={setActiveCategoryId}
-                />
+                <p className="mb-3 font-inter text-xs text-kk-cocoa/75">
+                  Menu details refresh periodically. Prices and availability are checked again at checkout.
+                </p>
+                <ReactRenderProfiler id="MenuCategoryNav">
+                  <CategoryNav
+                    categories={nonEmptyCategories}
+                    activeId={activeCategoryId}
+                    onSelect={setActiveCategoryId}
+                  />
+                </ReactRenderProfiler>
               </>
             )}
 
@@ -174,13 +190,14 @@ export function VendorMenu({
               ) : (
                 <div className="space-y-10">
                   {visibleCategories.map((category) => (
-                    <MenuSection
-                      key={category.id}
-                      category={category}
-                      onAddItem={handleAddClick}
-                      onDecrementItem={handleDecrementClick}
-                      qtyByItemId={qtyByItemId}
-                    />
+                    <ReactRenderProfiler key={category.id} id="MenuSection">
+                      <MenuSection
+                        category={category}
+                        onAddItem={handleAddClick}
+                        onDecrementItem={handleDecrementClick}
+                        qtyByItemId={qtyByItemId}
+                      />
+                    </ReactRenderProfiler>
                   ))}
                 </div>
               )}
@@ -200,6 +217,7 @@ export function VendorMenu({
           }}
         />
       )}
-    </div>
+      </div>
+    </ReactRenderProfiler>
   );
 }

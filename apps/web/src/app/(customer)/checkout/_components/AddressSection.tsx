@@ -57,7 +57,7 @@ export function AddressSection({
   // normally only confirms them; the street is suggested only if still empty.
   // Requested automatically as soon as the "add address" form opens.
   const {
-    locate: useMyLocation,
+    locate: requestLocation,
     locating,
     error: locationError,
   } = useDeviceLocation({
@@ -323,7 +323,7 @@ export function AddressSection({
             type="button"
             onClick={() => {
               manualLocationSelected.current = false;
-              useMyLocation();
+              requestLocation();
             }}
             disabled={locating}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-kk-hair bg-kk-sand px-4 py-3 text-sm font-medium text-kk-cocoa hover:border-kk-red disabled:opacity-50"
@@ -475,7 +475,7 @@ export function AddressSection({
         type="button"
         onClick={() => {
           manualLocationSelected.current = false;
-          useMyLocation();
+          requestLocation();
         }}
         disabled={locating}
         className="flex w-full items-center justify-center gap-2 rounded-xl border border-kk-hair px-4 py-3 text-sm font-medium text-kk-cocoa hover:border-kk-red disabled:opacity-50"
