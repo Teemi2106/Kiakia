@@ -19,8 +19,11 @@ export function CategoryNav({ categories, activeId, onSelect }: CategoryNavProps
   const tabs = [{ id: "all", name: "All" }, ...categories];
 
   return (
-    <div className="sticky top-[56px] z-30 border-b border-kk-hair bg-kk-cream/95 backdrop-blur-sm sm:top-[63px]">
-      <div id="vendor-category-tabs-rail" className="flex gap-6 overflow-x-auto px-1 [-webkit-overflow-scrolling:touch]">
+    <div className="border-b border-kk-hair bg-kk-cream sm:sticky sm:top-[63px] sm:z-30">
+      <div
+        id="vendor-category-tabs-rail"
+        className="flex gap-6 overflow-x-auto px-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      >
         {tabs.map((tab) => (
           <button
             key={tab.id}
