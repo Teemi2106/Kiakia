@@ -10,12 +10,6 @@ export function OrderSummary({ total }: OrderSummaryProps) {
     <div className="rounded-xl border border-kk-hair bg-kk-card p-4 shadow-sm">
       <div className="space-y-3">
         <div className="flex justify-between">
-          <span className="font-inter text-base text-kk-cocoa">Subtotal</span>
-          <span className="font-inter text-base font-semibold text-kk-ink">
-            {formatNaira(koboOf(total))}
-          </span>
-        </div>
-        <div className="flex justify-between">
           <span className="font-inter text-base text-kk-cocoa">
             Delivery fee
           </span>
@@ -32,7 +26,7 @@ export function OrderSummary({ total }: OrderSummaryProps) {
         <div className="h-px bg-kk-hair" />
         <div className="flex justify-between pt-2">
           <span className="font-sora text-2xl font-bold text-kk-ink">
-            Total
+            Subtotal
           </span>
           <span className="font-sora text-2xl font-bold text-kk-red-ink">
             {formatNaira(koboOf(total))}

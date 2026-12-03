@@ -5,7 +5,6 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { formatCartItemOptions, type CartLineItem } from "@/lib/cart";
 import { CartItem } from "./CartItem";
-import { PromoCode } from "./PromoCode";
 import { OrderSummary } from "./OrderSummary";
 import { DeliveryInfo } from "./DeliveryInfo";
 
@@ -87,7 +86,6 @@ export function CartMobile({
               ))}
             </div>
 
-            <PromoCode />
             <OrderSummary total={totalKobo} />
           </div>
         </div>

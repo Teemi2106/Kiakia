@@ -99,13 +99,13 @@ select
 from tmp_dummy_vendors dv
 on conflict (provider_id, provider) do nothing;
 
-insert into vendors (id, owner_user_id, service_area_id, name, slug, category, status, is_accepting_orders, avg_prep_mins, rating_avg, rating_count)
+insert into vendors (id, owner_user_id, service_area_id, name, slug, category, status, is_accepting_orders, avg_prep_mins, rating_avg, rating_count, state)
 select
   dv.vendor_id, dv.owner_id,
   (select id from service_areas where name = 'Synthetic Dev Area (not a real launch polygon)'),
-  dv.name, dv.slug, dv.category, 'active', dv.is_accepting_orders, dv.avg_prep_mins, dv.rating_avg, dv.rating_count
+  dv.name, dv.slug, dv.category, 'active', dv.is_accepting_orders, dv.avg_prep_mins, dv.rating_avg, dv.rating_count, 'FCT'
 from tmp_dummy_vendors dv
-on conflict (id) do nothing;
+on conflict (id) do update set state = excluded.state;
 
 insert into menu_categories (id, vendor_id, category_key, sort_order)
 select dv.category_id, dv.vendor_id, 'swallow_soup_combos', 0
@@ -137,6 +137,170 @@ join (
     ('Drinks',  'Fresh Juice',     'Seasonal fruit juice',                      150000, 2)
 ) as item(category, name, description, price_kobo, sort_order)
   on item.category = dv.category;
+
+-- ---------------------------------------------------------------------------
+-- Food Hut — local development fixture for Osogbo, Osun State.
+--
+-- The storefront point is the approximate city centre, not a supplied shop
+-- address. The service-area polygon and menu prices are synthetic demo data;
+-- replace them with verified vendor details before any real launch.
+-- ---------------------------------------------------------------------------
+
+insert into service_areas (
+  name, polygon, is_active,
+  base_delivery_fee_kobo, per_km_fee_kobo,
+  rider_base_fee_kobo, rider_per_km_fee_kobo
+)
+values (
+  'Synthetic Osogbo Dev Area (not a real launch polygon)',
+  st_geogfromtext('POLYGON((4.50 7.71, 4.63 7.71, 4.63 7.83, 4.50 7.83, 4.50 7.71))'),
+  true,
+  50000,
+  15000,
+  50000,
+  15000
+);
+
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token
+)
+values (
+  '00000000-0000-0000-0000-000000000000',
+  '10000000-0000-0000-0000-000000000009',
+  'authenticated', 'authenticated', 'food-hut@dev-vendors.kiakia.local',
+  crypt('dev-seed-only', gen_salt('bf')),
+  now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  '{"full_name":"Food Hut Owner"}'::jsonb,
+  now(), now(),
+  '', '', '', ''
+)
+on conflict (id) do nothing;
+
+insert into auth.identities (
+  id, user_id, provider_id, identity_data, provider,
+  last_sign_in_at, created_at, updated_at
+)
+values (
+  gen_random_uuid(),
+  '10000000-0000-0000-0000-000000000009',
+  '10000000-0000-0000-0000-000000000009',
+  '{"sub":"10000000-0000-0000-0000-000000000009","email":"food-hut@dev-vendors.kiakia.local","email_verified":true}'::jsonb,
+  'email', now(), now(), now()
+)
+on conflict (provider_id, provider) do nothing;
+
+insert into vendors (
+  id, owner_user_id, service_area_id, name, slug, category, description,
+  address_line, location, banner_url, status, is_accepting_orders,
+  avg_prep_mins, rating_avg, rating_count, state
+)
+values (
+  '20000000-0000-0000-0000-000000000009',
+  '10000000-0000-0000-0000-000000000009',
+  (select id from service_areas where name = 'Synthetic Osogbo Dev Area (not a real launch polygon)'),
+  'Food Hut',
+  'food-hut',
+  'restaurant',
+  'Nigerian rice dishes and combos, shawarma, burgers, pizza, sides and drinks.',
+  'Osogbo, Osun State',
+  st_setsrid(st_makepoint(4.5667, 7.7667), 4326)::geography,
+  '/vendors/food-hut/vendor-banner.png',
+  'active',
+  true,
+  30,
+  0,
+  0,
+  'Osun'
+)
+on conflict (id) do update set
+  service_area_id = excluded.service_area_id,
+  name = excluded.name,
+  slug = excluded.slug,
+  category = excluded.category,
+  description = excluded.description,
+  address_line = excluded.address_line,
+  location = excluded.location,
+  banner_url = excluded.banner_url,
+  status = excluded.status,
+  is_accepting_orders = excluded.is_accepting_orders,
+  avg_prep_mins = excluded.avg_prep_mins,
+  state = excluded.state;
+
+insert into vendor_staff (vendor_id, user_id, role)
+values (
+  '20000000-0000-0000-0000-000000000009',
+  '10000000-0000-0000-0000-000000000009',
+  'vendor_owner'
+)
+on conflict (vendor_id, user_id) do nothing;
+
+insert into user_roles (user_id, role)
+values ('10000000-0000-0000-0000-000000000009', 'vendor_owner')
+on conflict do nothing;
+
+insert into menu_categories (id, vendor_id, category_key, sort_order, is_active)
+values
+  ('30000000-0000-0000-0000-000000000009', '20000000-0000-0000-0000-000000000009', 'rice_dishes', 0, true),
+  ('30000000-0000-0000-0000-000000000010', '20000000-0000-0000-0000-000000000009', 'fast_food', 1, true),
+  ('30000000-0000-0000-0000-000000000011', '20000000-0000-0000-0000-000000000009', 'sides', 2, true),
+  ('30000000-0000-0000-0000-000000000012', '20000000-0000-0000-0000-000000000009', 'drinks', 3, true)
+on conflict (id) do nothing;
+
+insert into menu_items (vendor_id, category_id, name, description, image_url, price_kobo, sort_order)
+select
+  '20000000-0000-0000-0000-000000000009',
+  category.id,
+  item.name,
+  item.description,
+  case
+    when item.name ilike '%shawarma%' then '/vendors/food-hut/shawarma.png'
+    when item.name ilike '%burger%' then '/vendors/food-hut/burgers.png'
+    when item.name ilike '%pizza%' then '/vendors/food-hut/pizza.png'
+    when item.name ilike '%combo%' then '/vendors/food-hut/rice-combos.png'
+    when item.name ilike '%rice%' then '/vendors/food-hut/rice.png'
+    when item.name ilike '%plantain%' or item.name ilike '%fries%' or item.name ilike '%coleslaw%'
+      then '/vendors/food-hut/sides.png'
+    else '/vendors/food-hut/drinks.png'
+  end,
+  item.price_kobo,
+  item.sort_order
+from (
+  values
+    ('rice_dishes', 'Smoky Jollof Rice', 'Smoky Nigerian jollof rice.', 250000::bigint, 0),
+    ('rice_dishes', 'Nigerian Fried Rice', 'Vegetable fried rice with a Nigerian-style seasoning.', 280000, 1),
+    ('rice_dishes', 'Coconut Rice', 'Rice cooked in coconut milk and mild spices.', 320000, 2),
+    ('rice_dishes', 'Native Palm Oil Rice', 'Local-style palm oil rice with peppers and smoked fish.', 300000, 3),
+    ('rice_dishes', 'Ofada Rice with Ayamase Sauce', 'Ofada rice served with green pepper sauce.', 380000, 4),
+    ('rice_dishes', 'Party Jollof and Grilled Chicken Combo', 'Smoky jollof rice, grilled chicken and plantain.', 450000, 5),
+    ('rice_dishes', 'Fried Rice and Grilled Chicken Combo', 'Nigerian fried rice, grilled chicken and coleslaw.', 480000, 6),
+    ('rice_dishes', 'Jollof, Beef and Plantain Combo', 'Jollof rice with peppered beef and fried plantain.', 400000, 7),
+    ('rice_dishes', 'Coconut Rice and Turkey Combo', 'Coconut rice served with turkey and vegetables.', 550000, 8),
+    ('rice_dishes', 'Ofada Rice and Assorted Meat Combo', 'Ofada rice, ayamase sauce and assorted meat.', 520000, 9),
+    ('fast_food', 'Chicken Shawarma', 'Chicken shawarma with vegetables and creamy sauce.', 350000, 0),
+    ('fast_food', 'Beef Shawarma', 'Beef shawarma with vegetables and house sauce.', 350000, 1),
+    ('fast_food', 'Jumbo Chicken Shawarma', 'Large chicken shawarma with extra filling.', 480000, 2),
+    ('fast_food', 'Classic Beef Burger', 'Beef patty, lettuce, tomato and house sauce.', 300000, 3),
+    ('fast_food', 'Chicken Burger', 'Chicken patty with lettuce and house sauce.', 360000, 4),
+    ('fast_food', 'Cheeseburger', 'Beef patty, cheese, lettuce and house sauce.', 380000, 5),
+    ('fast_food', 'Margherita Pizza (Medium)', 'Tomato, mozzarella and herbs.', 600000, 6),
+    ('fast_food', 'Chicken Suya Pizza (Medium)', 'Chicken, suya spice, peppers and cheese.', 750000, 7),
+    ('fast_food', 'Pepperoni Pizza (Medium)', 'Pepperoni, tomato sauce and mozzarella.', 800000, 8),
+    ('fast_food', 'BBQ Chicken Pizza (Large)', 'BBQ chicken, peppers and mozzarella.', 1100000, 9),
+    ('sides', 'Fried Plantain', 'Ripe plantain, freshly fried.', 100000, 0),
+    ('sides', 'Seasoned Fries', 'Crispy fries with house seasoning.', 150000, 1),
+    ('sides', 'Creamy Coleslaw', 'Cabbage and carrot coleslaw.', 80000, 2),
+    ('drinks', 'Chilled Zobo', 'Hibiscus drink, served cold.', 120000, 0),
+    ('drinks', 'Chapman', 'Nigerian-style fruity Chapman.', 180000, 1),
+    ('drinks', 'Soft Drink', 'Chilled assorted soft drink.', 80000, 2),
+    ('drinks', 'Bottled Water', 'Chilled bottled water.', 50000, 3)
+) as item(category_key, name, description, price_kobo, sort_order)
+join menu_categories category
+  on category.vendor_id = '20000000-0000-0000-0000-000000000009'
+ and category.category_key = item.category_key;
 
 -- ---------------------------------------------------------------------------
 -- Dev customer login — every (customer)/* route (including the vendor pages

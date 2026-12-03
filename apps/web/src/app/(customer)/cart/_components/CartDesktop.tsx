@@ -7,7 +7,6 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { formatCartItemOptions, type CartLineItem } from "@/lib/cart";
 import { CartItem } from "./CartItem";
-import { PromoCode } from "./PromoCode";
 import { OrderSummary } from "./OrderSummary";
 
 interface CartDesktopProps {
@@ -85,7 +84,6 @@ export function CartDesktop({
 
         {/* Footer */}
         <div className="border-t border-kk-hair-soft bg-kk-card px-6 py-6 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.1)]">
-          <PromoCode />
           <OrderSummary total={totalKobo} />
           <Link href="/checkout" onClick={onClose}>
             <Button className="mt-4 w-full gap-2 rounded-xl bg-kk-red py-4 font-inter text-base font-normal text-white shadow-[0_4px_6px_-1px_rgba(182,25,19,0.2),0_2px_4px_-2px_rgba(182,25,19,0.2)] hover:bg-kk-red-hover">
