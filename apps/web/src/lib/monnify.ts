@@ -1,6 +1,7 @@
 import "server-only";
 import { koboOf, koboToNaira } from "@kiakia/domain";
 import { serverEnv } from "./env.server";
+import { assertMonnifyEndpointAllowed } from "./monnify-environment";
 
 /**
  * Monnify API client. Verified against Monnify's own docs (Confluence
@@ -68,6 +69,10 @@ function describeFailure(status: number, text: string): string {
 }
 
 async function monnifyFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  assertMonnifyEndpointAllowed(serverEnv.MONNIFY_BASE_URL, {
+    vercelEnvironment: process.env.VERCEL_ENV,
+    gitBranch: process.env.VERCEL_GIT_COMMIT_REF,
+  });
   const token = await getAccessToken();
   const response = await fetch(`${serverEnv.MONNIFY_BASE_URL}${path}`, {
     ...init,

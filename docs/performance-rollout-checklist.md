@@ -37,7 +37,7 @@
 
 The repository does not automatically deploy Supabase changes. `.github/workflows/ci.yml` runs checks on `main` pushes and pull requests; it has no deployment job for database migrations or Edge Functions. Vercel may create a Preview deployment for a push to `sandbox` only if the Vercel Git project is connected and configured for that branch. A Vercel build does not apply Supabase migrations or deploy Edge Functions.
 
-Keep payment processing limited to Monnify sandbox credentials while the migration and payment cycle are unverified. Before enabling sandbox checkout, run the isolated local cycle in **Local database-backed verification**. Then confirm the dedicated sandbox Supabase project reference in the authorized dashboard and use that exact reference below. Stop if the dry run shows a target other than that project or any pending migration other than `0136_validate_payment_capture_receipt.sql`:
+Keep payment processing limited to Monnify sandbox credentials while the migration and payment cycle are unverified. The web API client now blocks Monnify requests on Vercel Preview deployments and the `sandbox` branch unless `MONNIFY_BASE_URL` is exactly the HTTPS sandbox host. Before enabling sandbox checkout, run the isolated local cycle in **Local database-backed verification**. Then confirm the dedicated sandbox Supabase project reference in the authorized dashboard and use that exact reference below. Stop if the dry run shows a target other than that project or any pending migration other than `0136_validate_payment_capture_receipt.sql`:
 
 ```powershell
 $sandboxProjectRef = "<SANDBOX_PROJECT_REF>"
