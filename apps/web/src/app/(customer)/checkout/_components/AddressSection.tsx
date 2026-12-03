@@ -2,12 +2,13 @@
 "use client";
 
 import { MapPin, Edit2, LocateFixed, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@kiakia/ui";
 import type { LatLng } from "@kiakia/domain";
 import { useCustomerStore } from "@/lib/customer/CustomerStoreProvider";
 import { StateSelect } from "@/app/_components/StateSelect";
+import { clientEnv } from "@/lib/env.client";
 import { useDeviceLocation } from "@/lib/geo/useDeviceLocation";
 import type { AddressSearchResult } from "@/lib/geo/search-addresses";
 import { createClient } from "@/lib/supabase/client";
@@ -39,6 +40,7 @@ export function AddressSection({
   const [updatingAddressLocation, setUpdatingAddressLocation] = useState(false);
   const [resetMapRequestId, setResetMapRequestId] = useState(0);
   const [searchResult, setSearchResult] = useState<AddressSearchResult | null>(null);
+  const manualLocationSelected = useRef(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showMap] = useState(true);
@@ -61,6 +63,7 @@ export function AddressSection({
   } = useDeviceLocation({
     auto: isAddingNew,
     onFound: (found, resolved) => {
+      if (manualLocationSelected.current) return;
       setCoords(found);
       setSearchResult(null);
       setNewAddress((current) => ({
@@ -73,6 +76,7 @@ export function AddressSection({
   });
 
   function selectSearchResult(result: AddressSearchResult) {
+    manualLocationSelected.current = true;
     setCoords(result.point);
     setSearchResult(result);
     setNewAddress((current) => ({
@@ -236,7 +240,12 @@ export function AddressSection({
           </button>
         </div>
 
-        <AddressSearch onSelect={selectSearchResult} />
+        <div className="space-y-2">
+          <AddressSearch onSelect={selectSearchResult} />
+          <p className="font-inter text-xs text-kk-cocoa">
+            Search for your street or area to set a location if GPS is unavailable.
+          </p>
+        </div>
 
         <div className="space-y-3">
           <div>
@@ -312,7 +321,10 @@ export function AddressSection({
           {/* Location Button */}
           <button
             type="button"
-            onClick={useMyLocation}
+            onClick={() => {
+              manualLocationSelected.current = false;
+              useMyLocation();
+            }}
             disabled={locating}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-kk-hair bg-kk-sand px-4 py-3 text-sm font-medium text-kk-cocoa hover:border-kk-red disabled:opacity-50"
           >
@@ -323,11 +335,22 @@ export function AddressSection({
                 ? "Location captured ✓"
                 : "Use my current location"}
           </button>
-          {locationError && (
+          {locationError && !coords && (
             <p className="text-xs text-danger">{locationError}</p>
           )}
           {coords && (
-            <CheckoutMapArea vendor={vendorLocation} destination={coords} />
+            <>
+              <CheckoutMapArea
+                vendor={vendorLocation}
+                destination={coords}
+                onDestinationChange={setCoords}
+              />
+              {clientEnv.NEXT_PUBLIC_MAPBOX_TOKEN && (
+                <p className="font-inter text-xs text-kk-cocoa">
+                  Drag the pin to fine-tune your delivery spot.
+                </p>
+              )}
+            </>
           )}
 
           {saveError && <p className="text-xs text-danger">{saveError}</p>}
@@ -450,7 +473,10 @@ export function AddressSection({
       {/* Location Button (if address selected) */}
       <button
         type="button"
-        onClick={useMyLocation}
+        onClick={() => {
+          manualLocationSelected.current = false;
+          useMyLocation();
+        }}
         disabled={locating}
         className="flex w-full items-center justify-center gap-2 rounded-xl border border-kk-hair px-4 py-3 text-sm font-medium text-kk-cocoa hover:border-kk-red disabled:opacity-50"
       >
@@ -490,7 +516,9 @@ export function AddressSection({
         </div>
       )}
       {saveError && <p className="text-xs text-danger">{saveError}</p>}
-      {locationError && <p className="text-xs text-danger">{locationError}</p>}
+      {locationError && !coords && (
+        <p className="text-xs text-danger">{locationError}</p>
+      )}
     </div>
   );
 }

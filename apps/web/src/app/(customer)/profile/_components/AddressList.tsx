@@ -3,12 +3,16 @@
 import { Button, EmptyState, Input } from "@kiakia/ui";
 import { LocateFixed, MapPin, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useOptimistic, useState, useTransition } from "react";
+import { useCallback, useOptimistic, useRef, useState, useTransition } from "react";
 import { ActionToast } from "@/app/_components/ActionToast";
+import { AddressPreviewMap } from "@/app/(customer)/_components/AddressPreviewMap";
 import { StateSelect } from "@/app/_components/StateSelect";
+import { clientEnv } from "@/lib/env.client";
 import { useDeviceLocation } from "@/lib/geo/useDeviceLocation";
+import type { AddressSearchResult } from "@/lib/geo/search-addresses";
 import { useCustomerStore } from "@/lib/customer/CustomerStoreProvider";
 import { createClient } from "@/lib/supabase/client";
+import { AddressSearch } from "@/app/(customer)/checkout/_components/AddressSearch";
 
 interface Address {
   readonly id: string;
@@ -182,6 +186,7 @@ function NewAddressForm({
   const [state, setState] = useState(draft?.state ?? "FCT");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(draft?.coords ?? null);
   const [error, setError] = useState<string | null>(null);
+  const manualLocationSelected = useRef(false);
 
   // Asked for on open (unless a failed save handed back a draft that already has
   // a position). Fills state/city from where they are; the street is only
@@ -193,12 +198,22 @@ function NewAddressForm({
   } = useDeviceLocation({
     auto: !draft,
     onFound: (found, address) => {
+      if (manualLocationSelected.current) return;
       setCoords(found);
       if (address?.state) setState(address.state);
       if (address?.city) setCity(address.city);
       if (address?.line1) setLine1((current) => current || address.line1 || "");
     },
   });
+
+  function chooseSearchResult(result: AddressSearchResult) {
+    manualLocationSelected.current = true;
+    setCoords(result.point);
+    setLine1(result.line1);
+    if (result.city) setCity(result.city);
+    if (result.state) setState(result.state);
+    setError(null);
+  }
 
   function save() {
     if (!line1 || !coords) {
@@ -259,17 +274,38 @@ function NewAddressForm({
             />
           </div>
         </div>
+        <div className="space-y-2">
+          <AddressSearch onSelect={chooseSearchResult} />
+          <p className="font-inter text-xs text-kk-cocoa">
+            Search for your street or area to set a location without GPS.
+          </p>
+        </div>
         <button
           type="button"
-          onClick={useMyLocation}
+          onClick={() => {
+            manualLocationSelected.current = false;
+            useMyLocation();
+          }}
           disabled={locating}
           className="flex items-center gap-2 self-start rounded-xl border border-kk-line px-3 py-2 font-inter text-sm font-medium text-kk-ink transition-colors hover:border-kk-red hover:text-kk-red-ink disabled:opacity-50"
         >
           <LocateFixed className="size-4" />
           {locating ? "Locating…" : coords ? "Location captured" : "Use my current location"}
         </button>
-        {(error ?? locationError) && (
-          <p className="font-inter text-xs font-medium text-kk-danger-ink">{error ?? locationError}</p>
+        {error ? (
+          <p className="font-inter text-xs font-medium text-kk-danger-ink">{error}</p>
+        ) : locationError && !coords ? (
+          <p className="font-inter text-xs font-medium text-kk-danger-ink">{locationError}</p>
+        ) : null}
+        {coords && clientEnv.NEXT_PUBLIC_MAPBOX_TOKEN && (
+          <div className="overflow-hidden rounded-xl border border-kk-line">
+            <div className="h-52">
+              <AddressPreviewMap point={coords} onChange={setCoords} />
+            </div>
+            <p className="bg-kk-cream px-3 py-2 font-inter text-xs text-kk-cocoa">
+              Drag the pin or tap the map to fine-tune your delivery spot.
+            </p>
+          </div>
         )}
         <div className="flex gap-2">
           <Button
