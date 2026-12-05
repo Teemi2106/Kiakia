@@ -16,25 +16,22 @@ const PROTECTED_PREFIXES = [
   "/fleet",
 ];
 
-// Keep the production domain on its Coming Soon experience while the app is
-// available on sandbox. Public marketing and unsubscribe pages stay open.
+// Keep the customer and admin app on its Coming Soon experience on production.
+// Vendor registration, onboarding, and the vendor dashboard remain available.
 const MAIN_APP_PREFIXES = [
   "/admin",
   "/auth",
   "/cart",
   "/checkout",
-  "/dashboard",
   "/fleet",
   "/forgot-password",
   "/home",
   "/login",
-  "/onboarding",
   "/orders",
   "/profile",
   "/register",
   "/reset-password",
   "/u",
-  "/vendor",
   "/vendors",
 ];
 
@@ -53,6 +50,13 @@ function isMainAppRoute(pathname: string): boolean {
   );
 }
 
+function isVendorOAuthCallback(request: NextRequest): boolean {
+  return (
+    request.nextUrl.pathname.toLowerCase() === "/auth/callback" &&
+    request.nextUrl.searchParams.get("intent") === "vendor"
+  );
+}
+
 function supabaseHost(): string | null {
   try {
     return new URL(clientEnv.NEXT_PUBLIC_SUPABASE_URL).host;
@@ -65,9 +69,14 @@ export async function proxy(request: NextRequest) {
   const isSandboxHost = request.nextUrl.hostname.toLowerCase() === "sandbox.kiakia.ng";
   const isMainHost = MAIN_HOSTS.has(request.nextUrl.hostname.toLowerCase());
 
-  // Direct links to app routes must not bypass the Coming Soon homepage on
-  // production. Keep the sandbox branch fully usable for internal testing.
-  if (isMainHost && isMainAppRoute(request.nextUrl.pathname)) {
+  // Direct links to customer/admin app routes must not bypass the Coming Soon
+  // homepage on production. Vendor registration and its auth callback stay
+  // open so new and existing vendors can use the partner flow.
+  if (
+    isMainHost &&
+    isMainAppRoute(request.nextUrl.pathname) &&
+    !isVendorOAuthCallback(request)
+  ) {
     const redirectStatus = request.method === "GET" || request.method === "HEAD" ? 307 : 303;
     return NextResponse.redirect(new URL("/", request.url), redirectStatus);
   }
