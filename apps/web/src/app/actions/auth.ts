@@ -335,9 +335,24 @@ export async function requestPasswordResetAction(_prevState: FormState, formData
   }
 
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${serverEnv.NEXT_PUBLIC_SITE_URL}/reset-password`,
-  });
+  const redirectTo = new URL("/auth/callback", serverEnv.NEXT_PUBLIC_SITE_URL);
+  redirectTo.searchParams.set("intent", "recovery");
+
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo: redirectTo.toString(),
+    });
+    if (error) {
+      console.error("[auth] password reset email request failed", {
+        status: error.status,
+        code: error.code,
+      });
+    }
+  } catch (error) {
+    console.error("[auth] password reset email request threw", {
+      name: error instanceof Error ? error.name : "unknown",
+    });
+  }
 
   return genericSuccess;
 }
