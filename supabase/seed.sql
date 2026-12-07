@@ -15,9 +15,9 @@ values (
   'Synthetic Dev Area (not a real launch polygon)',
   st_geogfromtext('POLYGON((7.4 9.0, 7.5 9.0, 7.5 9.1, 7.4 9.1, 7.4 9.0))'),
   true,
-  50000,  -- ₦500 base delivery fee (customer-facing, vendor -> customer leg only), always charged in full
-  15000,  -- ₦150 per km (customer-facing)
-  50000,  -- ₦500 base rider fee (0044) — same placeholder posture as above, no real unit-economics decision yet
+  80000,  -- ₦800 base delivery fee (customer-facing, vendor -> customer leg only), always charged in full
+  20000,  -- ₦200 per km (customer-facing)
+  60000,  -- ₦600 base rider fee, matching the platform-wide default
   15000   -- ₦150 per km rider fee, over the rider's FULL trip (pickup + dropoff), unlike the customer-facing rate
 );
 

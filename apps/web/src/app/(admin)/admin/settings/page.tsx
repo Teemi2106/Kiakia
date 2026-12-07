@@ -1,12 +1,13 @@
 import { getDispatchSettings, listRecentDispatchChanges } from "@/lib/admin/dispatch";
 import { getPlatformFees, listRecentFeeChanges } from "@/lib/admin/platform-fees";
-import { listServiceAreas } from "@/lib/admin/settings";
+import { getDeliveryFeeSettings, listServiceAreas } from "@/lib/admin/settings";
 import { canManageFinance, requireAdminContext } from "@/lib/auth/dal";
 import { Badge, EmptyState } from "@kiakia/ui";
 import type { Metadata } from "next";
-import { formatDateTime, money } from "../../_components/format";
+import { formatDateTime } from "../../_components/format";
 import { PageHeader } from "../../_components/PageHeader";
 import { Fields, Section } from "../../_components/Section";
+import { DeliveryFeesSection } from "./_components/DeliveryFeesSection";
 import { PlatformFeesSection } from "./_components/PlatformFeesSection";
 import { RiderMatchingSection } from "./_components/RiderMatchingSection";
 import { ServiceAreaForm } from "./_components/ServiceAreaForm";
@@ -17,8 +18,9 @@ export default async function AdminSettingsPage() {
   await requireAdminContext();
   const financeAccess = await canManageFinance();
 
-  const [areas, fees, changes, dispatch, dispatchChanges] = await Promise.all([
+  const [areas, deliveryFees, fees, changes, dispatch, dispatchChanges] = await Promise.all([
     listServiceAreas(),
+    getDeliveryFeeSettings(),
     getPlatformFees(),
     listRecentFeeChanges(),
     getDispatchSettings(),
@@ -29,10 +31,12 @@ export default async function AdminSettingsPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <PageHeader
         title="Settings"
-        description="The fees KiaKia charges, how orders are matched to riders, and where it delivers. You can change fees and switch a delivery area on or off. Area boundaries cannot be changed here."
+        description="The fees KiaKia charges, how orders are matched to riders, and where it delivers. Delivery fees apply across all areas. You can also switch an area on or off; area boundaries cannot be changed here."
       />
 
       <PlatformFeesSection fees={fees} changes={changes} canEdit={financeAccess} />
+
+      <DeliveryFeesSection fees={deliveryFees} canEdit={financeAccess} />
 
       <RiderMatchingSection settings={dispatch} changes={dispatchChanges} canEdit />
 
@@ -43,7 +47,7 @@ export default async function AdminSettingsPage() {
         areas.map((area) => (
           <Section
             key={area.id}
-            title={area.name}
+            title={/dev test area|not a real launch polygon/i.test(area.name) ? "Delivery area" : area.name}
             aside={
               <span className="flex items-center gap-2">
                 {area.launchedAt && <span className="text-xs text-ink-muted">Launched {formatDateTime(area.launchedAt)}</span>}
@@ -56,15 +60,9 @@ export default async function AdminSettingsPage() {
             ) : (
               <>
                 <Fields
-                  items={[
-                    { label: "Customer pays: base delivery fee", value: money(area.baseDeliveryFeeKobo) },
-                    { label: "Customer pays: fee per km", value: money(area.perKmFeeKobo) },
-                    { label: "Rider earns: base fee", value: money(area.riderBaseFeeKobo) },
-                    { label: "Rider earns: fee per km", value: money(area.riderPerKmFeeKobo) },
-                    { label: "Status", value: area.isActive ? "Active" : "Inactive" },
-                  ]}
+                  items={[{ label: "Status", value: area.isActive ? "Active" : "Inactive" }]}
                 />
-                <p className="mt-3 text-sm text-ink-muted">Only finance admins and superadmins can change fees or switch an area on or off. Ask one of them.</p>
+                <p className="mt-3 text-sm text-ink-muted">Only finance admins and superadmins can switch a delivery area on or off. Ask one of them.</p>
               </>
             )}
           </Section>

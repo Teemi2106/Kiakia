@@ -62,10 +62,10 @@ export function PlatformFeesSection({
         })}
 
         <div className="flex flex-col gap-2 text-sm">
-          <h3 className="font-medium text-ink">Other fees, set elsewhere</h3>
+          <h3 className="font-medium text-ink">Other fee settings</h3>
           <ul className="list-disc pl-5 text-ink-muted">
             <li>
-              Delivery fee customers pay, and what riders earn per delivery: set for each delivery area further down this page (<a className="underline" href="#delivery-areas">go to delivery areas</a>).
+              Customer delivery fees and rider pay are set once in the Delivery fees section below and apply across every area.
             </li>
             <li>
               Commission for one particular store: open the store under <Link className="underline" href="/admin/vendors">Vendors</Link> and use its commission control. Commission is worked out when an

@@ -4,7 +4,14 @@ import { revalidatePath } from "next/cache";
 import { requireFinanceContext } from "@/lib/auth/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { field, rpcFailureMessage, type FormState } from "@/lib/admin/action-helpers";
-import { firstIssue, setPlatformFeeSchema, setVendorCommissionSchema, updateServiceAreaSchema } from "@/lib/validation/admin";
+import {
+  firstIssue,
+  setDeliveryFeesSchema,
+  setPlatformFeeSchema,
+  setServiceAreaActiveSchema,
+  setVendorCommissionSchema,
+  updateServiceAreaSchema,
+} from "@/lib/validation/admin";
 
 /**
  * Sets a vendor's commission (entered as a percentage, stored as basis
@@ -36,10 +43,7 @@ export async function setVendorCommissionAction(_prevState: FormState, formData:
   return { success: true };
 }
 
-/**
- * Fees (entered in naira) and activation of a service area. Geometry is not
- * editable here. Same finance restriction as commissions.
- */
+/** Compatibility action for older deployments; the database applies its fee fields globally. */
 export async function updateServiceAreaAction(_prevState: FormState, formData: FormData): Promise<FormState> {
   const session = await requireFinanceContext();
 
@@ -60,6 +64,58 @@ export async function updateServiceAreaAction(_prevState: FormState, formData: F
     p_per_km_fee_kobo: parsed.data.perKmFeeKobo,
     p_rider_base_fee_kobo: parsed.data.riderBaseFeeKobo,
     p_rider_per_km_fee_kobo: parsed.data.riderPerKmFeeKobo,
+    p_is_active: parsed.data.isActive,
+    p_reason: parsed.data.reason,
+    p_actor_id: session.userId,
+  });
+  if (error) return { error: rpcFailureMessage(error) };
+
+  revalidatePath("/admin/settings");
+  return { success: true };
+}
+
+/** Sets customer delivery charges and rider pay rates for every delivery area. */
+export async function setDeliveryFeesAction(_prevState: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireFinanceContext();
+
+  const parsed = setDeliveryFeesSchema.safeParse({
+    baseDeliveryFeeKobo: field(formData, "baseDeliveryFeeNaira"),
+    perKmFeeKobo: field(formData, "perKmFeeNaira"),
+    riderBaseFeeKobo: field(formData, "riderBaseFeeNaira"),
+    riderPerKmFeeKobo: field(formData, "riderPerKmFeeNaira"),
+    reason: field(formData, "reason"),
+  });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+
+  const { error } = await createAdminClient().rpc("admin_set_delivery_fees", {
+    p_base_delivery_fee_kobo: parsed.data.baseDeliveryFeeKobo,
+    p_per_km_fee_kobo: parsed.data.perKmFeeKobo,
+    p_rider_base_fee_kobo: parsed.data.riderBaseFeeKobo,
+    p_rider_per_km_fee_kobo: parsed.data.riderPerKmFeeKobo,
+    p_reason: parsed.data.reason,
+    p_actor_id: session.userId,
+  });
+  if (error) return { error: rpcFailureMessage(error) };
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/checkout");
+  revalidatePath("/cart");
+  return { success: true, message: "Saved. These rates now apply across all delivery areas." };
+}
+
+/** Turns one delivery area on or off without changing the global fees. */
+export async function setServiceAreaActiveAction(_prevState: FormState, formData: FormData): Promise<FormState> {
+  const session = await requireFinanceContext();
+
+  const parsed = setServiceAreaActiveSchema.safeParse({
+    serviceAreaId: field(formData, "serviceAreaId"),
+    isActive: field(formData, "isActive"),
+    reason: field(formData, "reason"),
+  });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+
+  const { error } = await createAdminClient().rpc("admin_set_service_area_active", {
+    p_service_area_id: parsed.data.serviceAreaId,
     p_is_active: parsed.data.isActive,
     p_reason: parsed.data.reason,
     p_actor_id: session.userId,

@@ -1197,7 +1197,8 @@ export interface Database {
       // dispatch_h3_initial_ring, dispatch_h3_max_ring, dispatch_secure_buffer_seconds,
       // dispatch_default_travel_seconds, dispatch_default_speed_kmh (kmh),
       // dispatch_road_factor_pct (pct), dispatch_min_history_samples,
-      // dispatch_vendor_arrival_radius_m.
+      // dispatch_vendor_arrival_radius_m. 0139 adds the four global delivery
+      // rate keys, stored in kobo and mirrored to service_areas.
       platform_settings: {
         Row: {
           key: string;
@@ -2733,6 +2734,37 @@ export interface Database {
           p_per_km_fee_kobo: number;
           p_rider_base_fee_kobo: number;
           p_rider_per_km_fee_kobo: number;
+          p_is_active: boolean;
+          p_reason: string;
+          p_actor_id: string;
+        };
+        Returns: {
+          id: string;
+          name: string;
+          polygon: string;
+          is_active: boolean;
+          base_delivery_fee_kobo: number;
+          per_km_fee_kobo: number;
+          rider_base_fee_kobo: number;
+          rider_per_km_fee_kobo: number;
+          launched_at: string | null;
+          created_at: string;
+        };
+      };
+      admin_set_delivery_fees: {
+        Args: {
+          p_base_delivery_fee_kobo: number;
+          p_per_km_fee_kobo: number;
+          p_rider_base_fee_kobo: number;
+          p_rider_per_km_fee_kobo: number;
+          p_reason: string;
+          p_actor_id: string;
+        };
+        Returns: Json;
+      };
+      admin_set_service_area_active: {
+        Args: {
+          p_service_area_id: string;
           p_is_active: boolean;
           p_reason: string;
           p_actor_id: string;

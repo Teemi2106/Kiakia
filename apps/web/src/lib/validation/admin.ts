@@ -62,7 +62,7 @@ function nairaToKoboSchema(minKobo: number, label: string) {
 
 const positiveNairaSchema = (label: string) => nairaToKoboSchema(1, label);
 
-/** Mirrors the cap in admin_update_service_area(): NGN 100,000 per fee field. */
+/** Mirrors the cap in admin_set_delivery_fees(): NGN 100,000 per fee field. */
 const MAX_FEE_KOBO = 10_000_000;
 const feeNairaSchema = (label: string) =>
   nairaToKoboSchema(0, label).pipe(z.number().max(MAX_FEE_KOBO, `${label} cannot exceed NGN 100,000`));
@@ -169,6 +169,21 @@ export const updateServiceAreaSchema = z.object({
   // checkbox would silently deactivate the area.
   isActive: z.enum(["true", "false"]).transform((value) => value === "true"),
   reason: reasonOrDefault("Service area updated"),
+});
+
+/** One fee set, applied to every current and future delivery area. */
+export const setDeliveryFeesSchema = z.object({
+  baseDeliveryFeeKobo: feeNairaSchema("Base delivery fee"),
+  perKmFeeKobo: feeNairaSchema("Delivery fee per km"),
+  riderBaseFeeKobo: feeNairaSchema("Rider base fee"),
+  riderPerKmFeeKobo: feeNairaSchema("Rider fee per km"),
+  reason: reasonOrDefault("Global delivery fees updated"),
+});
+
+export const setServiceAreaActiveSchema = z.object({
+  serviceAreaId: uuidSchema,
+  isActive: z.enum(["true", "false"]).transform((value) => value === "true"),
+  reason: reasonOrDefault("Delivery area status updated"),
 });
 
 export const recordPayoutSchema = z.object({

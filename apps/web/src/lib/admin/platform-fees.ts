@@ -21,7 +21,7 @@ export interface FeeChange {
   readonly change: { readonly key: string; readonly from: number; readonly to: number } | null;
 }
 
-const FEE_ACTIONS = ["platform_fee.set", "service_area.update", "vendor.set_commission"];
+const FEE_ACTIONS = ["platform_fee.set", "delivery_fees.update", "service_area.update", "vendor.set_commission"];
 
 /**
  * Current platform fees, read straight from the database on every call (no
@@ -45,7 +45,7 @@ export async function getPlatformFees(): Promise<PlatformFeeValue[]> {
     }));
 }
 
-/** The last few fee edits of every kind (platform, delivery area, vendor commission), newest first. */
+/** The last few platform, global delivery, area-status, and vendor commission changes, newest first. */
 export async function listRecentFeeChanges(limit = 8): Promise<FeeChange[]> {
   await requireAdminContext();
   const admin = createAdminClient();
