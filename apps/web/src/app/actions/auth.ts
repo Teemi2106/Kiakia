@@ -33,6 +33,8 @@ export interface FormState {
    * form swaps to the code-entry step for this address.
    */
   readonly verifyEmail?: string;
+  /** Email address whose password-recovery code was just requested. */
+  readonly recoveryEmail?: string;
 }
 
 export type OAuthIntent = "customer" | "vendor";
@@ -367,7 +369,7 @@ export async function requestPasswordResetAction(_prevState: FormState, formData
   // Always return the same message whether or not the email exists —
   // confirming/denying account existence here is a user-enumeration leak.
   const genericSuccess: FormState = {
-    success: "If an account exists for that email, a reset link is on its way.",
+    success: "If an account exists for that email, a recovery code is on its way.",
   };
 
   if (!parsed.success) {
@@ -375,11 +377,69 @@ export async function requestPasswordResetAction(_prevState: FormState, formData
   }
 
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${serverEnv.NEXT_PUBLIC_SITE_URL}/reset-password`,
-  });
 
-  return genericSuccess;
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data);
+    if (error) {
+      console.error("[auth] password reset email request failed", {
+        status: error.status,
+        code: error.code,
+      });
+    }
+  } catch (error) {
+    console.error("[auth] password reset email request threw", {
+      name: error instanceof Error ? error.name : "unknown",
+    });
+  }
+
+  return { ...genericSuccess, recoveryEmail: parsed.data };
+}
+
+export async function verifyPasswordResetCodeAction(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const email = emailSchema.safeParse(formData.get("email"));
+  if (!email.success) {
+    return { error: "Enter the email address used for this account." };
+  }
+
+  const code = otpCodeSchema.safeParse(formData.get("code"));
+  if (!code.success) {
+    return {
+      recoveryEmail: email.data,
+      error: code.error.issues[0]?.message ?? "Enter the code from your email.",
+    };
+  }
+
+  const supabase = await createClient();
+  try {
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.data,
+      token: code.data,
+      type: "recovery",
+    });
+    if (error) {
+      console.error("[auth] password recovery code verification failed", {
+        status: error.status,
+        code: error.code,
+      });
+      return {
+        recoveryEmail: email.data,
+        error: "That code is incorrect or has expired. Request a fresh code to continue.",
+      };
+    }
+  } catch (error) {
+    console.error("[auth] password recovery code verification threw", {
+      name: error instanceof Error ? error.name : "unknown",
+    });
+    return {
+      recoveryEmail: email.data,
+      error: "We couldn't verify that code right now. Please try again.",
+    };
+  }
+
+  redirect("/reset-password?recovery=1");
 }
 
 export async function updatePasswordAction(_prevState: FormState, formData: FormData): Promise<FormState> {
@@ -392,7 +452,7 @@ export async function updatePasswordAction(_prevState: FormState, formData: Form
   const { error } = await supabase.auth.updateUser({ password: parsed.data });
 
   if (error) {
-    return { error: "That reset link has expired. Request a new one." };
+    return { error: "Your recovery session has expired. Request a fresh code to continue." };
   }
 
   redirect("/home");

@@ -55,6 +55,10 @@ otp_expiry = 900
 subject = "Your KiaKia verification code"
 content_path = "./supabase/templates/confirmation.html"
 
+[auth.email.template.recovery]
+subject = "Your KiaKia password reset code"
+content_path = "./supabase/templates/recovery.html"
+
 [edge_runtime]
 enabled = false
 

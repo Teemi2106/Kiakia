@@ -7,9 +7,14 @@ const VENDOR_ROLES = new Set(["vendor_staff", "vendor_manager", "vendor_owner"])
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const recoveryIntent = url.searchParams.get("intent") === "recovery";
   const intent = url.searchParams.get("intent") === "vendor" ? "vendor" : "customer";
   const next = safeNextPath(url.searchParams.get("next"));
-  const failurePath = intent === "vendor" ? "/vendor/login?oauth_error=google" : "/login?oauth_error=google";
+  const failurePath = recoveryIntent
+    ? "/reset-password?error=invalid"
+    : intent === "vendor"
+      ? "/vendor/login?oauth_error=google"
+      : "/login?oauth_error=google";
   const code = url.searchParams.get("code");
 
   if (!code || url.searchParams.has("error")) redirect(failurePath);
@@ -17,9 +22,16 @@ export async function GET(request: Request) {
   const supabase = await createClient();
   const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
   if (exchangeError) {
-    console.error("[auth] Google OAuth callback failed", { code: exchangeError.code });
+    console.error(
+      recoveryIntent ? "[auth] password recovery callback failed" : "[auth] Google OAuth callback failed",
+      { code: exchangeError.code },
+    );
     redirect(failurePath);
   }
+
+  // This must run in the Route Handler: exchanging a recovery code writes the
+  // authenticated session cookies, which a Server Component cannot persist.
+  if (recoveryIntent) redirect("/reset-password?recovery=1");
 
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub;

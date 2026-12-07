@@ -5,7 +5,7 @@ import { ForgotPasswordForm } from "../_components/ForgotPasswordForm";
 
 export const metadata: Metadata = {
   title: "Reset your password",
-  description: "Request a password reset link for your KiaKia account.",
+  description: "Request a password reset code for your KiaKia account.",
 };
 
 export default function ForgotPasswordPage() {
@@ -25,12 +25,12 @@ export default function ForgotPasswordPage() {
           </>
         ),
         subheading:
-          "We'll send a single-use link to the address on your account. Your orders, addresses and wallet are exactly where you left them.",
+          "We'll send a one-time code to the address on your account. Enter it here, then choose a new password.",
         panel: <LiveOrderCard />,
-        footnote: "Reset links expire after a short window and can only be used once.",
+        footnote: "Recovery codes expire after a short window and can only be used once.",
       }}
       title="Forgot your password?"
-      subtitle="Enter the email on your account and we'll send you a link to reset it."
+      subtitle="Enter the email on your account and we'll send you a code to reset it."
       footer={<AuthSwap prompt="Remembered it?" href="/login" cta="Back to sign in" />}
     >
       <ForgotPasswordForm />

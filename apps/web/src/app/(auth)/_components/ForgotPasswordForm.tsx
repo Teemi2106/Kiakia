@@ -6,11 +6,16 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { AuthField } from "./AuthField";
 import { AuthError, AuthSubmit, AuthSuccess } from "./AuthFeedback";
+import { ResetPasswordCodeForm } from "./ResetPasswordCodeForm";
 
 const initialState: FormState = {};
 
 export function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState(requestPasswordResetAction, initialState);
+
+  if (state.recoveryEmail) {
+    return <ResetPasswordCodeForm email={state.recoveryEmail} />;
+  }
 
   if (state.success) {
     return (
@@ -43,7 +48,7 @@ export function ForgotPasswordForm() {
           required
         />
 
-        <AuthSubmit pending={pending}>Send reset link</AuthSubmit>
+        <AuthSubmit pending={pending}>Send recovery code</AuthSubmit>
       </form>
     </div>
   );

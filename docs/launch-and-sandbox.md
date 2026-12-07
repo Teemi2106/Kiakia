@@ -28,12 +28,15 @@ directory and build settings:
 Branch domains use Preview environment variables. Configure those independently
 from Production, using the variable names in `apps/web/.env.example`:
 
-- Point Preview at a separate Supabase project with test data. Avoid using the
-  live production database for internal testing.
+- Preview uses the same Supabase project as Production. Auth settings and email
+  templates are shared across both deployments.
 - Set `NEXT_PUBLIC_SITE_URL=https://sandbox.kiakia.ng` in Preview.
 - Use sandbox payment credentials and test-only service credentials in Preview.
-- In Supabase Auth, allow `https://sandbox.kiakia.ng/auth/callback**` as a
-  redirect URL and set the sandbox project’s site URL accordingly.
+- In shared Supabase Auth, allow `https://sandbox.kiakia.ng/auth/callback**`
+  as a redirect URL. Keep the project Site URL configured for Production.
+- Set the shared Password Recovery email template to show `{{ .Token }}` as
+  plain text and omit `{{ .ConfirmationURL }}`. Both deployed apps verify the
+  code before allowing a password change.
 
 Production keeps the existing marketing pages and environment. When KiaKia is
 ready to accept customers and vendors, restore the app-entry links in the
