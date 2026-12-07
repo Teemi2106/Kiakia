@@ -172,8 +172,13 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     await vendor.getByLabel("Store Name").fill(cycleUsers.storeName);
     await vendor.getByLabel("Store Address").fill("1 Cycle Close, Abuja");
     await vendor.getByLabel("State").fill("FCT");
-    await vendor.getByRole("button", { name: /Use my current location/ }).click();
-    await expect(vendor.getByRole("button", { name: /Location captured/ })).toBeVisible();
+    const locationButton = vendor.getByRole("button", { name: /Location captured|Use my current location/ });
+    await expect(locationButton).toBeVisible({ timeout: 30_000 });
+    const useCurrentLocation = vendor.getByRole("button", { name: /Use my current location/ });
+    if (await useCurrentLocation.isVisible()) {
+      await useCurrentLocation.click();
+    }
+    await expect(vendor.getByRole("button", { name: /Location captured/ })).toBeVisible({ timeout: 30_000 });
     await vendor.getByRole("button", { name: /Create my store/ }).click();
     await expect(vendor).toHaveURL(/\/dashboard/, { timeout: 30_000 });
 
