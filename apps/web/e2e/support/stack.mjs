@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoSupabase = path.resolve(here, "../../../../supabase");
+const repoDomainSrc = path.resolve(here, "../../../../packages/domain/src");
 const stackDir = path.resolve(process.env.E2E_STACK_DIR ?? path.join(tmpdir(), "kiakia-e2e-stack"));
 const envFile = path.join(stackDir, "cycle.env");
 const functionsEnvFile = path.join(stackDir, "functions.env");
@@ -71,6 +72,14 @@ function writeConfig() {
     // cannot be copied on Windows without privileges (EPERM) and is never needed here.
     filter: (src) => !/[\\/](\.(temp|branches)|node_modules)([\\/]|$)/.test(src),
   });
+  // The webhook's receipt validator is shared from packages/domain. Include
+  // only its two pure TypeScript modules in the isolated workdir so Supabase
+  // can bundle the Edge Function without copying the whole web workspace.
+  const isolatedDomainSrc = path.join(stackDir, "packages", "domain", "src");
+  mkdirSync(isolatedDomainSrc, { recursive: true });
+  for (const file of ["money.ts", "monnify-payment.ts"]) {
+    cpSync(path.join(repoDomainSrc, file), path.join(isolatedDomainSrc, file));
+  }
   const configPath = path.join(stackDir, "supabase", "config.toml");
   let toml = readFileSync(configPath, "utf8");
   const set = (re, to) => {

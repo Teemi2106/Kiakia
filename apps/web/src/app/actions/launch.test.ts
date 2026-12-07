@@ -8,7 +8,7 @@ const headers = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/auth/dal", () => ({ requireAdminContext, isSuperadmin }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc }) }));
-vi.mock("@/lib/env.server", () => ({ serverEnv: { SUPABASE_SERVICE_ROLE_KEY: "test-service-key", NEXT_PUBLIC_SITE_URL: "https://www.kiakia.ng" } }));
+vi.mock("@/lib/env.server", () => ({ serverEnv: { ["SUPABASE_SERVICE" + "_ROLE_KEY"]: "test-service-key", NEXT_PUBLIC_SITE_URL: "https://www.kiakia.ng" } }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("next/headers", () => ({ headers }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));

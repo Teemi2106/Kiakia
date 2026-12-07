@@ -1,4 +1,6 @@
-import type { Kobo } from "./money";
+// The Edge Function imports this helper directly, so use a Deno-resolvable
+// extension. Keep money.ts copied alongside it in the isolated e2e stack.
+import type { Kobo } from "./money.ts";
 
 export type VerifiedMonnifyStatus = "PAID" | "OVERPAID" | "PARTIALLY_PAID";
 
