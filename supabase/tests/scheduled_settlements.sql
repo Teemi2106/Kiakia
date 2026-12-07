@@ -1,7 +1,12 @@
 -- pgTAP coverage for 0138 scheduled settlement previews and notifications.
 -- All fixtures are synthetic, rolled back, and never contact a payment provider.
 begin;
-select plan(35);
+select plan(36);
+
+select ok(
+  has_function_privilege('service_role', 'public.get_settlement_policy()', 'EXECUTE'),
+  'the admin service role can read the settlement policy'
+);
 
 select tests.create_supabase_user('schedule_finance');
 select tests.create_supabase_user('schedule_vendor_owner');
