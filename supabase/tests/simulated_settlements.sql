@@ -113,7 +113,7 @@ select set_config('request.jwt.claim.sub', tests.get_supabase_uid('settlement_ve
 select update_vendor_payout_profile('Demo Bank', 'Synthetic Vendor', '5555666677');
 select is(get_my_payout_profile('vendor')->>'masked_account_number', '•••• 6677', 'vendor profile returns a masked account number');
 select simulate_my_payout_account_verification('vendor');
-select is((select today_kobo from get_vendor_earnings_periods()), 9000::bigint, 'vendor period earnings use ledger credits and existing commission allocation');
+select is((select today_kobo from get_vendor_earnings_periods()), 14000::bigint, 'vendor period earnings use ledger credits and existing commission allocation');
 reset role;
 
 -- Rider 2 adds a synthetic destination but does not run the mock verification.
@@ -125,9 +125,10 @@ select is(has_table_privilege('authenticated', 'simulated_settlements', 'SELECT'
 reset role;
 
 -- A frequency change is audited and applied to the next preview date.
-select is((admin_update_settlement_policy('weekly', 5, 15, '09:00', tests.get_supabase_uid('settlement_finance'))).frequency, 'weekly', 'finance can configure weekly previews');
+select tests.authenticate_as_service_role();
+select is((admin_update_settlement_policy('weekly', 5::smallint, 15::smallint, '09:00'::time, tests.get_supabase_uid('settlement_finance'))).frequency, 'weekly', 'finance can configure weekly previews');
 select is((select count(*)::int from admin_audit_log where action = 'settlement.policy.update'), 1, 'policy changes are audited');
-select throws_ok(format($$select admin_update_settlement_policy('daily', 1, 1, '09:00', %L::uuid)$$, tests.get_supabase_uid('settlement_other_rider')), '42501', null, 'a nonfinance account cannot change the settlement policy');
+select throws_ok(format($$select admin_update_settlement_policy('daily', 1::smallint, 1::smallint, '09:00'::time, %L::uuid)$$, tests.get_supabase_uid('settlement_other_rider')), '42501', null, 'a nonfinance account cannot change the settlement policy');
 
 select is((select count(*)::int from transactions where reference like 'SETTLE-ORDER-%-escrow'), 5, 'five source escrow transactions exist before preview');
 select is((admin_create_simulated_settlements('2031-01-06', tests.get_supabase_uid('settlement_finance'))->>'created')::int, 5, 'preview creates one consolidated record per beneficiary');

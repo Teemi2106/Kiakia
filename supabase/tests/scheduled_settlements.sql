@@ -54,6 +54,7 @@ from (values
 join transactions t on t.reference = x.reference
 join accounts a on a.owner_type = x.owner_type and a.owner_id is not distinct from x.owner_id and a.kind = x.kind;
 
+select tests.authenticate_as_service_role();
 select is((select count(*)::int from settlement_schedules where not enabled and not paused), 2, 'vendor and rider schedules start disabled independently');
 select is((admin_update_settlement_schedule('vendor', true, '00:00', tests.get_supabase_uid('schedule_finance'))).enabled, true, 'finance can enable vendor daily previews');
 select is((select enabled from settlement_schedules where owner_type = 'rider'), false, 'enabling vendors does not enable rider previews');

@@ -18,7 +18,10 @@ for (const line of readFileSync(envFile, "utf8").split(/\r?\n/)) {
   if (m) process.env[m[1]] = m[2];
 }
 
-const result = spawnSync("pnpm", ["exec", "playwright", "test", "-c", "playwright.cycle.config.ts", ...process.argv.slice(2)], {
+// pnpm forwards the `--` separator as an argv item for this script. Remove
+// that marker so Playwright receives any requested spec path or grep filter.
+const playwrightArgs = process.argv.slice(2).filter((arg) => arg !== "--");
+const result = spawnSync("pnpm", ["exec", "playwright", "test", "-c", "playwright.cycle.config.ts", ...playwrightArgs], {
   stdio: "inherit",
   shell: process.platform === "win32",
 });

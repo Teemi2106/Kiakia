@@ -63,7 +63,7 @@ create trigger settlement_scheduled_run_events_immutable
 create function _create_simulated_settlements_for_owner_type(
   p_run_date date, p_actor_id uuid, p_owner_type text, p_scheduled_for timestamptz
 )
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_account record;
   v_balance bigint;
@@ -146,7 +146,7 @@ grant execute on function _create_simulated_settlements_for_owner_type(date, uui
 create function admin_update_settlement_schedule(
   p_owner_type text, p_enabled boolean, p_scheduled_time time, p_actor_id uuid
 )
-returns settlement_schedules language plpgsql security definer set search_path = public as $$
+returns settlement_schedules language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_schedule settlement_schedules; v_run settlement_scheduled_runs;
 begin
   perform _assert_admin_actor('admin_update_settlement_schedule', p_actor_id, 'finance');
@@ -173,14 +173,14 @@ begin
       values (v_run.id, 'queued/claimed', 'paused', 'paused', v_run.attempt_count, p_actor_id);
     end loop;
   end if;
-  perform _write_admin_audit(p_actor_id, 'settlement.schedule.update', 'settlement_schedule', p_owner_type,
-    null, jsonb_build_object('enabled', v_schedule.enabled, 'scheduled_time', v_schedule.scheduled_time, 'timezone', v_schedule.timezone));
+  perform _write_admin_audit(p_actor_id, 'settlement.schedule.update', 'settlement_schedule', null, p_owner_type,
+    jsonb_build_object('owner_type', p_owner_type, 'enabled', v_schedule.enabled, 'scheduled_time', v_schedule.scheduled_time, 'timezone', v_schedule.timezone));
   return v_schedule;
 end;
 $$;
 
 create function admin_pause_settlement_schedule(p_owner_type text, p_paused boolean, p_actor_id uuid)
-returns settlement_schedules language plpgsql security definer set search_path = public as $$
+returns settlement_schedules language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_schedule settlement_schedules; v_run settlement_scheduled_runs;
 begin
   perform _assert_admin_actor('admin_pause_settlement_schedule', p_actor_id, 'finance');
@@ -206,7 +206,7 @@ begin
     end loop;
   end if;
   perform _write_admin_audit(p_actor_id, case when p_paused then 'settlement.schedule.pause' else 'settlement.schedule.resume' end,
-    'settlement_schedule', p_owner_type, null, jsonb_build_object('paused', p_paused));
+    'settlement_schedule', null, p_owner_type, jsonb_build_object('owner_type', p_owner_type, 'paused', p_paused));
   return v_schedule;
 end;
 $$;
@@ -217,7 +217,7 @@ grant execute on function admin_pause_settlement_schedule(text, boolean, uuid) t
 
 create function get_my_settlement_schedule(p_owner_type text)
 returns table (scheduled_time time, timezone text, enabled boolean, paused boolean)
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_vendor_id uuid;
 begin
   if auth.uid() is null then raise exception 'settlement schedule: no authenticated caller' using errcode = '42501'; end if;
@@ -238,7 +238,7 @@ revoke all on function get_my_settlement_schedule(text) from public, anon;
 grant execute on function get_my_settlement_schedule(text) to authenticated;
 
 create function settlement_schedule_enqueue_due(p_now timestamptz default now())
-returns integer language plpgsql security definer set search_path = public as $$
+returns integer language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_schedule record; v_date date; v_end date; v_inserted integer := 0; v_count integer;
 begin
   for v_schedule in select * from settlement_schedules where enabled and not paused order by owner_type loop
@@ -267,7 +267,7 @@ end;
 $$;
 
 create function settlement_schedule_tick()
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_run settlement_scheduled_runs;
   v_policy settlement_schedules;
@@ -364,7 +364,7 @@ create unique index rider_notifications_settlement_dedupe_idx
   on rider_notifications (settlement_id, settlement_status) where settlement_id is not null;
 
 create function notify_settlement_beneficiary()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_settlement simulated_settlements;
   v_title text;
@@ -403,7 +403,7 @@ create trigger settlement_events_notify_beneficiary
   after insert on settlement_events for each row execute function notify_settlement_beneficiary();
 
 create function admin_settlement_schedule_monitoring()
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_jobs jsonb := '[]'::jsonb; v_schedules jsonb; v_counts jsonb;
 begin
   select coalesce(jsonb_agg(jsonb_build_object('owner_type', owner_type, 'enabled', enabled, 'paused', paused,
@@ -426,7 +426,7 @@ end;
 $$;
 
 create function admin_settlement_reconciliation_report(p_from date default null, p_to date default null)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 begin
   if p_from is not null and p_to is not null and (p_to < p_from or p_to - p_from > 92) then
     raise exception 'reconciliation date range must be at most 93 days' using errcode = '23514';

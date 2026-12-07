@@ -383,7 +383,8 @@ select throws_like($$ select * from dispatch_orders_nearing_prep_completion() $$
 
 select is((select array_agg(jobname order by jobname) from cron.job),
   array['dispatch-tick', 'enqueue-rider-offer-sms', 'message-worker-tick', 'prune-cron-run-details', 'purge-customer-events',
-        'purge-dispatch-events', 'purge-rider-offer-responses', 'scrub-message-outbox'], 'cron: the job set');
+        'purge-dispatch-events', 'purge-rider-offer-responses', 'release-expired-wallet-holds', 'scrub-message-outbox',
+        'settlement-simulation-tick'], 'cron: the job set');
 select is((select schedule || ' | ' || command from cron.job where jobname = 'dispatch-tick'), '5 seconds | call dispatch_tick();',
   'cron: dispatch-tick every 5 s as a single CALL');
 select is((select count(*) from cron.job where jobname in ('sweep-dispatch-offers', 'dispatch-orders-nearing-prep-completion')), 0::bigint, 'cron: the two old dispatch jobs are gone');
@@ -392,7 +393,7 @@ select ok((select command like '%rider_offer_responses%1 hour%' and schedule = '
 select is((select schedule from cron.job where jobname = 'enqueue-rider-offer-sms') || '/' || (select schedule from cron.job where jobname = 'message-worker-tick'),
   '15 seconds/10 seconds', 'cron: SMS fallback and message worker unchanged');
 select is(_ensure_scheduled_jobs(), true, 'cron: _ensure_scheduled_jobs() is idempotent');
-select is((select count(*) from cron.job), 8::bigint, 'cron: still eight jobs');
+select is((select count(*) from cron.job), 10::bigint, 'cron: ten application maintenance and worker jobs');
 
 select * from finish();
 rollback;

@@ -151,7 +151,7 @@ grant all on vendor_payout_profiles, payout_profile_history, settlement_policy,
 create function reject_financial_history_mutation()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 begin
   raise exception '% is append-only', tg_table_name using errcode = '55000';
@@ -171,7 +171,7 @@ create trigger settlement_events_immutable
 create function protect_simulated_settlement_snapshot()
 returns trigger
 language plpgsql
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 begin
   if tg_op = 'DELETE' then
@@ -209,7 +209,7 @@ create function next_settlement_at(
 returns timestamptz
 language plpgsql
 stable
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_date date;
@@ -236,7 +236,7 @@ returns uuid
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_vendor_id uuid;
@@ -271,7 +271,7 @@ create or replace function update_rider_bank_details(
 returns riders
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_rider riders;
@@ -342,7 +342,7 @@ create function update_vendor_payout_profile(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_vendor_id uuid;
@@ -417,7 +417,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_owner_id uuid;
@@ -472,7 +472,7 @@ create function simulate_my_payout_account_verification(p_owner_type text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_owner_id uuid;
@@ -514,7 +514,7 @@ returns table (frequency text, weekly_day smallint, monthly_day smallint, schedu
 language sql
 stable
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
   select p.frequency, p.weekly_day, p.monthly_day, p.scheduled_time, p.timezone from settlement_policy p where p.singleton
 $$;
@@ -539,7 +539,7 @@ returns table (
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_owner_id uuid;
@@ -577,7 +577,7 @@ returns table (today_kobo bigint, week_kobo bigint, month_kobo bigint, pending_k
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_today date := (now() at time zone 'Africa/Lagos')::date;
@@ -621,7 +621,7 @@ returns table (today_kobo bigint, week_kobo bigint, month_kobo bigint, settled_k
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_vendor_id uuid;
@@ -659,7 +659,7 @@ create function admin_update_settlement_policy(
 returns settlement_policy
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_before settlement_policy;
@@ -676,7 +676,7 @@ begin
   where singleton returning * into v_after;
   if (v_before.frequency, v_before.weekly_day, v_before.monthly_day, v_before.scheduled_time)
       is distinct from (v_after.frequency, v_after.weekly_day, v_after.monthly_day, v_after.scheduled_time) then
-    perform _write_admin_audit(p_actor_id, 'settlement.policy.update', 'settlement_policy', 'simulation', null,
+    perform _write_admin_audit(p_actor_id, 'settlement.policy.update', 'settlement_policy', null, null,
       jsonb_build_object('before', jsonb_build_object('frequency', v_before.frequency, 'weekly_day', v_before.weekly_day, 'monthly_day', v_before.monthly_day, 'scheduled_time', v_before.scheduled_time),
                          'after', jsonb_build_object('frequency', v_after.frequency, 'weekly_day', v_after.weekly_day, 'monthly_day', v_after.monthly_day, 'scheduled_time', v_after.scheduled_time)));
   end if;
@@ -691,7 +691,7 @@ create function admin_create_simulated_settlements(p_run_date date, p_actor_id u
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_policy settlement_policy;
@@ -792,8 +792,8 @@ begin
     if v_status = 'under_review' then v_review := v_review + 1; end if;
   end loop;
 
-  perform _write_admin_audit(p_actor_id, 'settlement.simulation.preview', 'settlement_batch', p_run_date::text, null,
-    jsonb_build_object('created', v_created, 'under_review', v_review, 'amount_kobo', v_total,
+  perform _write_admin_audit(p_actor_id, 'settlement.simulation.preview', 'settlement_batch', null, null,
+    jsonb_build_object('run_date', p_run_date, 'created', v_created, 'under_review', v_review, 'amount_kobo', v_total,
                        'simulated_only', true, 'scheduled_for', v_next));
   return jsonb_build_object('created', v_created, 'under_review', v_review, 'amount_kobo', v_total,
     'scheduled_for', v_next, 'frequency', v_policy.frequency, 'simulated_only', true);
@@ -807,7 +807,7 @@ create function admin_log_settlement_export(p_actor_id uuid, p_filters jsonb)
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_export_id uuid := uuid_generate_v7();
@@ -847,7 +847,7 @@ begin
   v_details := jsonb_strip_nulls(jsonb_build_object(
     'from', v_from, 'to', v_to, 'status', v_status, 'owner_type', v_owner_type, 'owner_id', v_owner_id
   ));
-  perform _write_admin_audit(p_actor_id, 'export.settlement_simulations', 'export', v_export_id::text, null, v_details);
+  perform _write_admin_audit(p_actor_id, 'export.settlement_simulations', 'export', v_export_id, null, v_details);
   return v_export_id;
 end;
 $$;
@@ -867,7 +867,7 @@ create function admin_transition_simulated_settlement(
 returns simulated_settlements
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $$
 declare
   v_settlement simulated_settlements;
@@ -914,7 +914,7 @@ begin
     where id = v_settlement.id returning * into v_settlement;
   insert into settlement_events (settlement_id, previous_status, new_status, reason, actor_id)
     values (v_settlement.id, v_previous_status, p_to_status, v_reason, p_actor_id);
-  perform _write_admin_audit(p_actor_id, 'settlement.simulation.transition', 'simulated_settlement', v_settlement.id::text, v_reason,
+  perform _write_admin_audit(p_actor_id, 'settlement.simulation.transition', 'simulated_settlement', v_settlement.id, v_reason,
     jsonb_build_object('status', p_to_status, 'amount_kobo', v_settlement.amount_kobo, 'simulated_only', true));
   return v_settlement;
 end;
