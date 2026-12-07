@@ -220,12 +220,14 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     // its handlers is silently dropped by the production build, which made this
     // step intermittent (the button looked clicked, nothing was submitted).
     await gotoHydrated(admin, `/admin/vendors?status=pending&q=${encodeURIComponent(cycleUsers.storeName)}`);
-    const reviewLink = admin.getByRole("link", { name: "Review", exact: true });
+    const vendorRow = admin.getByRole("row").filter({ hasText: cycleUsers.storeName });
+    const reviewLink = vendorRow.getByRole("link", { name: "Review", exact: true });
     await expect(reviewLink).toHaveAttribute("href", `/admin/vendors/${S.vendorId}`);
     const vendorDetailsUrl = new RegExp(`/admin/vendors/${S.vendorId}`);
-    await reviewLink.focus();
-    await reviewLink.press("Enter");
-    await expect(admin).toHaveURL(vendorDetailsUrl, { timeout: 15_000 });
+    await Promise.all([
+      admin.waitForURL(vendorDetailsUrl, { timeout: 15_000 }),
+      reviewLink.click(),
+    ]);
     await admin.waitForLoadState("networkidle");
     await expect(admin.getByText("Pending approval").first()).toBeVisible();
     await admin.getByRole("button", { name: "Approve vendor" }).click();

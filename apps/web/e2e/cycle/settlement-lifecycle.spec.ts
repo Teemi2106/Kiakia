@@ -78,12 +78,26 @@ async function seedBalancedReleasedOrder() {
     return ok(await svc.from("accounts").insert({ owner_type: ownerType, owner_id: ownerId, kind }).select("id").single(), `create ${ownerType}/${kind} account`).id as string;
   };
 
-  const [escrowId, revenueId, vendorAccountId, riderAccountId] = await Promise.all([
+  const [escrowId, gatewayId, revenueId, vendorAccountId, riderAccountId] = await Promise.all([
     accountId("platform", null, "escrow"),
+    accountId("platform", null, "gateway"),
     accountId("platform", null, "revenue"),
     accountId("vendor", vendor.id, "available"),
     accountId("rider", riderId, "available"),
   ]);
+  const captureTransactionId = randomUUID();
+  ok(await svc.from("transactions").insert({
+    id: captureTransactionId,
+    kind: "payment_capture",
+    reference: `e2e-settlement-capture-${cycleUsers.runId}`,
+    order_id: order.id,
+    description: "Balanced local payment-capture fixture in an isolated E2E database",
+  }), "create local payment-capture transaction");
+  ok(await svc.from("ledger_entries").insert([
+    { transaction_id: captureTransactionId, account_id: gatewayId, direction: "debit", amount_kobo: 80_000, entry_type: "payment_capture", order_id: order.id },
+    { transaction_id: captureTransactionId, account_id: escrowId, direction: "credit", amount_kobo: 80_000, entry_type: "payment_capture", order_id: order.id },
+  ]), "post balanced local payment capture");
+
   const transactionId = randomUUID();
   ok(await svc.from("transactions").insert({
     id: transactionId,
@@ -236,6 +250,6 @@ test("vendor/admin settlement UIs and authenticated rider settlement data are in
     expect(payoutTransactionsAfter.count ?? 0).toBe(beforePayoutTransactions);
     expect(await getMockTransferAttempts()).toEqual(beforeTransfers);
   } finally {
-    await Promise.all([adminContext.close(), vendorContext.close()]);
+    await Promise.allSettled([adminContext.close(), vendorContext.close()]);
   }
 });
