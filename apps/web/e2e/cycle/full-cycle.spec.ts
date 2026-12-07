@@ -220,8 +220,18 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     // its handlers is silently dropped by the production build, which made this
     // step intermittent (the button looked clicked, nothing was submitted).
     await gotoHydrated(admin, `/admin/vendors?status=pending&q=${encodeURIComponent(cycleUsers.storeName)}`);
-    await admin.getByRole("link", { name: "Review", exact: true }).click();
-    await expect(admin).toHaveURL(new RegExp(`/admin/vendors/${S.vendorId}`));
+    const reviewLink = admin.getByRole("link", { name: "Review", exact: true });
+    await expect(reviewLink).toHaveAttribute("href", `/admin/vendors/${S.vendorId}`);
+    const vendorDetailsUrl = new RegExp(`/admin/vendors/${S.vendorId}`);
+    await reviewLink.click();
+    try {
+      await expect(admin).toHaveURL(vendorDetailsUrl, { timeout: 5_000 });
+    } catch {
+      // A client navigation can still be dropped while a freshly-loaded list
+      // is hydrating. Retry this idempotent navigation once.
+      await reviewLink.click();
+      await expect(admin).toHaveURL(vendorDetailsUrl, { timeout: 15_000 });
+    }
     await admin.waitForLoadState("networkidle");
     await expect(admin.getByText("Pending approval").first()).toBeVisible();
     await admin.getByRole("button", { name: "Approve vendor" }).click();
