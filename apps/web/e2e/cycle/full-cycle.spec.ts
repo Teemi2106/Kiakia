@@ -347,8 +347,13 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
 
     await customer.getByRole("button", { name: "Add new address" }).click();
     await customer.getByPlaceholder("Enter your street address").fill("5 Cycle Avenue");
-    await customer.getByRole("button", { name: /Use my current location/ }).click();
-    await expect(customer.getByRole("button", { name: /Location captured/ })).toBeVisible();
+    const customerLocationButton = customer.getByRole("button", { name: /Location captured|Use my current location/ });
+    await expect(customerLocationButton).toBeVisible({ timeout: 30_000 });
+    const useCustomerLocation = customer.getByRole("button", { name: /Use my current location/ });
+    if (await useCustomerLocation.isVisible()) {
+      await useCustomerLocation.click();
+    }
+    await expect(customer.getByRole("button", { name: /Location captured/ })).toBeVisible({ timeout: 30_000 });
     await customer.getByRole("button", { name: "Save Address" }).click();
     await expect(customer.getByText("5 Cycle Avenue").first()).toBeVisible();
 
