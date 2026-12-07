@@ -171,7 +171,8 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
 
     await vendor.getByLabel("Store Name").fill(cycleUsers.storeName);
     await vendor.getByLabel("Store Address").fill("1 Cycle Close, Abuja");
-    await vendor.getByLabel("State").fill("FCT");
+    await vendor.getByLabel("State").fill("Abuja");
+    await vendor.getByRole("option", { name: "Abuja" }).click();
     const locationButton = vendor.getByRole("button", { name: /Location captured|Use my current location/ });
     await expect(locationButton).toBeVisible({ timeout: 30_000 });
     const useCurrentLocation = vendor.getByRole("button", { name: /Use my current location/ });
