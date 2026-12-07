@@ -891,6 +891,9 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
       await gotoHydrated(admin, "/admin/payouts/simulated");
       const row = admin.getByRole("row").filter({ hasText: beneficiary }).filter({ hasText: runDate });
       await row.getByLabel("Next simulation status").selectOption(status);
+      if (["failed", "reversed", "under_review"].includes(status)) {
+        await row.getByLabel("Reason (optional)").fill(`E2E simulation ${status}`);
+      }
       await row.getByRole("button", { name: "Update simulation" }).click();
       const label = status.replaceAll("_", " ");
       await expect(row.getByRole("status")).toContainText(`Simulation status changed to ${label}.`);
