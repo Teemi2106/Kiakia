@@ -129,9 +129,9 @@ jobs:
     timeout-minutes: 30
     env:
       E2E_PROJECT_ID: kiakia-e2ecycle-dispatch
-      E2E_PORT_BASE: 58320
+      E2E_PORT_BASE: 28320
       E2E_STACK_DIR: /tmp/kiakia-e2e-dispatch
-      MONNIFY_MOCK_PORT: 59080
+      MONNIFY_MOCK_PORT: 29080
     steps:
       - uses: actions/checkout@v4
 
@@ -170,9 +170,9 @@ jobs:
     timeout-minutes: 30
     env:
       E2E_PROJECT_ID: kiakia-e2ecycle-settlement-race
-      E2E_PORT_BASE: 58420
+      E2E_PORT_BASE: 28420
       E2E_STACK_DIR: /tmp/kiakia-e2e-settlement-race
-      MONNIFY_MOCK_PORT: 59180
+      MONNIFY_MOCK_PORT: 29180
     steps:
       - uses: actions/checkout@v4
 
@@ -199,7 +199,7 @@ jobs:
         working-directory: supabase/tests/concurrency
         run: |
           pnpm install --ignore-workspace --frozen-lockfile
-          node run.mjs --only 17 --db-url postgresql://postgres:postgres@127.0.0.1:58422/postgres
+          node run.mjs --only 17 --db-url postgresql://postgres:postgres@127.0.0.1:28422/postgres
 
       - name: Tear the stack down
         if: always()
@@ -211,9 +211,9 @@ jobs:
     timeout-minutes: 45
     env:
       E2E_PROJECT_ID: kiakia-e2ecycle-settlement-ui
-      E2E_PORT_BASE: 58520
+      E2E_PORT_BASE: 28520
       E2E_STACK_DIR: /tmp/kiakia-e2e-settlement-ui
-      MONNIFY_MOCK_PORT: 59280
+      MONNIFY_MOCK_PORT: 29280
       E2E_BASE_URL: http://localhost:3110
     steps:
       - uses: actions/checkout@v4
