@@ -231,7 +231,7 @@ function NotificationsMenu({
     void import("@/lib/supabase/client")
       .then(({ createClient }) => createClient()
         .from("notifications")
-        .select("id, order_id, title, body, is_read, created_at")
+        .select("id, order_id, title, body, is_read, created_at, settlement_id, settlement_status, simulation_only")
         .eq(column, value)
         .order("created_at", { ascending: false })
         .limit(FEED_LIMIT))

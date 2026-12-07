@@ -285,6 +285,7 @@ begin
   if auth.uid() is null then
     raise exception 'update_rider_bank_details: no authenticated caller' using errcode = '42501';
   end if;
+  perform _assert_active_caller();
   if v_bank_name is null or char_length(v_bank_name) not between 2 and 100 then
     raise exception 'update_rider_bank_details: bank name must be between 2 and 100 characters' using errcode = '23514';
   end if;

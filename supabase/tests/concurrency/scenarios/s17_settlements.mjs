@@ -7,17 +7,20 @@ export default [
     iterations: 1,
     async run(ctx) {
       const actor = ctx.fx.base.admin;
-      await ctx.admin.q(`insert into user_roles (user_id, role) values ($1, 'finance') on conflict do nothing`, [actor]);
-      await ctx.admin.q(
-        `select admin_update_settlement_schedule('vendor', true, '00:00', $1)`,
-        [actor],
-      );
+      const roleClaim = JSON.stringify({ role: "service_role" });
+      await ctx.admin.q("select set_config('request.jwt.claims', $1, false)", [roleClaim]);
 
       try {
+        await ctx.admin.q(`insert into user_roles (user_id, role) values ($1, 'finance') on conflict do nothing`, [actor]);
+        await ctx.admin.q(
+          `select admin_update_settlement_schedule('vendor', true, '00:00', $1)`,
+          [actor],
+        );
+
         const first = await runConcurrent(ctx.gate, [
-          { sess: ctx.s(0), sql: "select settlement_schedule_tick()" },
-          { sess: ctx.s(1), sql: "select settlement_schedule_tick()" },
-          { sess: ctx.s(2), sql: "select settlement_schedule_tick()" },
+          { sess: ctx.s(0), as: "service", sql: "select settlement_schedule_tick()" },
+          { sess: ctx.s(1), as: "service", sql: "select settlement_schedule_tick()" },
+          { sess: ctx.s(2), as: "service", sql: "select settlement_schedule_tick()" },
         ]);
         ctx.check(first.every((result) => result.ok), "all concurrent enqueue/claim ticks complete", first);
 
@@ -30,9 +33,9 @@ export default [
           "only one worker claims the daily run", runsAfterClaim[0]);
 
         const second = await runConcurrent(ctx.gate, [
-          { sess: ctx.s(3), sql: "select settlement_schedule_tick()" },
-          { sess: ctx.s(4), sql: "select settlement_schedule_tick()" },
-          { sess: ctx.s(5), sql: "select settlement_schedule_tick()" },
+          { sess: ctx.s(3), as: "service", sql: "select settlement_schedule_tick()" },
+          { sess: ctx.s(4), as: "service", sql: "select settlement_schedule_tick()" },
+          { sess: ctx.s(5), as: "service", sql: "select settlement_schedule_tick()" },
         ]);
         ctx.check(second.every((result) => result.ok), "all concurrent processing ticks complete", second);
 
@@ -52,7 +55,8 @@ export default [
           "run history records one enqueue, claim, start and completion", eventCounts);
         ctx.stat("concurrent_workers", first.length + second.length);
       } finally {
-        await ctx.admin.q(`select admin_update_settlement_schedule('vendor', false, '00:01', $1)`, [actor]);
+        await ctx.admin.q(`select admin_update_settlement_schedule('vendor', false, '00:01', $1)`, [actor]).catch(() => undefined);
+        await ctx.admin.q("select set_config('request.jwt.claims', '', false)");
       }
     },
   },

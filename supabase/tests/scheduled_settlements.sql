@@ -36,7 +36,8 @@ values
 insert into accounts (owner_type, owner_id, kind) values
   ('platform', null, 'escrow'), ('platform', null, 'revenue'), ('platform', null, 'gateway'),
   ('vendor', 'ed000000-0000-7000-8000-000000000101', 'available'),
-  ('rider', tests.get_supabase_uid('schedule_rider'), 'available');
+  ('rider', tests.get_supabase_uid('schedule_rider'), 'available')
+on conflict (owner_type, kind) where owner_id is null do nothing;
 insert into transactions (kind, reference, order_id, description) values
   ('escrow_release', 'SCHEDULE-ORDER-1-escrow', 'ed000000-0000-7000-8000-000000000111', 'synthetic released earning'),
   ('refund', 'SCHEDULE-REFUND-1-refund', 'ed000000-0000-7000-8000-000000000112', 'synthetic customer refund');

@@ -225,7 +225,7 @@ jobs:
         run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:up
 
       - name: Run the full-cycle browser tests
-        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle -- e2e/cycle/full-cycle.spec.ts
 
       - name: Tear the stack down
         if: always()

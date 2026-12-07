@@ -101,11 +101,11 @@ select set_config('request.jwt.claim.sub', tests.get_supabase_uid('settlement_ri
 select update_rider_bank_details('Demo Bank', 'Synthetic Rider One', '1111222233');
 select update_rider_bank_details('Sandbox Trust', 'Synthetic Rider One', '3333444455');
 select is(get_my_payout_profile('rider')->>'masked_account_number', '•••• 4455', 'rider profile returns only a masked account number');
-select is((select count(*)::int from payout_profile_history where owner_type = 'rider' and owner_id = tests.get_supabase_uid('settlement_rider_1') and old_account_last4 = '2233' and new_account_last4 = '4455'), 1, 'account history records old and new last four digits only');
 select throws_ok($$select update_rider_bank_details('Demo Bank', 'Synthetic Rider One', '123')$$, '23514', null, 'invalid account number is rejected');
 select simulate_my_payout_account_verification('rider');
 select is((select today_kobo from get_rider_earnings_periods()), 2500::bigint, 'rider period earnings come from released ledger credits');
 reset role;
+select is((select count(*)::int from payout_profile_history where owner_type = 'rider' and owner_id = tests.get_supabase_uid('settlement_rider_1') and old_account_last4 = '2233' and new_account_last4 = '4455'), 1, 'account history records old and new last four digits only');
 
 -- Vendor staff use their own membership and the private payout profile RPC.
 set local role authenticated;
