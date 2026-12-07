@@ -63,7 +63,7 @@ async function seedBalancedReleasedOrder() {
     discount_kobo: 0,
     total_kobo: 80_000,
     delivery_address: { line1: "Isolated settlement fixture" },
-    delivery_location: { type: "Point", coordinates: [7.45, 9.05] },
+    delivery_location: "POINT(7.45 9.05)",
     placed_at: timestamp,
     accepted_at: timestamp,
     delivered_at: timestamp,

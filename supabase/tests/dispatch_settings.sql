@@ -573,12 +573,15 @@ select is((vendor_dispatch_state(pg_temp.oid('46')) ->> 'can_expand')::boolean, 
 reset role;
 
 -- Suspended vendor account.
+select tests.authenticate_as_service_role();
 update profiles set status = 'suspended' where id = tests.get_supabase_uid('ds_v9');
+select is((select status from profiles where id = tests.get_supabase_uid('ds_v9')), 'suspended', 'fixture: vendor profile is suspended before the guard assertion');
 select pg_temp.mk_order('47', '109', interval '50 seconds');
 select tests.clear_authentication();
 select tests.authenticate_as('ds_v9');
 select throws_ok(format($$ select vendor_expand_rider_search(%L::uuid) $$, pg_temp.oid('47')), '42501', null, 'a suspended vendor account cannot expand');
 reset role;
+select tests.authenticate_as_service_role();
 update profiles set status = 'active' where id = tests.get_supabase_uid('ds_v9');
 
 select * from finish();

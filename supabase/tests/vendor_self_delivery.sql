@@ -107,11 +107,14 @@ select throws_ok(format($$ select vendor_start_self_delivery(%L::uuid) $$, pg_te
 select throws_ok(format($$ select vendor_start_self_delivery(%L::uuid) $$, pg_temp.oid('03')), '23514', null, 'refused for an order that is not accepted/preparing/ready');
 select throws_ok(format($$ select vendor_start_self_delivery(%L::uuid) $$, pg_temp.oid('04')), '23514', null, 'refused for an unpaid order');
 reset role;
+select tests.authenticate_as_service_role();
 update profiles set status = 'suspended' where id = tests.get_supabase_uid('sd_v1');
+select is((select status from profiles where id = tests.get_supabase_uid('sd_v1')), 'suspended', 'fixture: vendor profile is suspended before the guard assertion');
 select tests.clear_authentication();
 select tests.authenticate_as('sd_v1');
 select throws_ok(format($$ select vendor_start_self_delivery(%L::uuid) $$, pg_temp.oid('01')), '42501', null, 'a suspended vendor account is refused');
 reset role;
+select tests.authenticate_as_service_role();
 update profiles set status = 'active' where id = tests.get_supabase_uid('sd_v1');
 select is((select delivery_by from orders where id = pg_temp.oid('01')), 'rider', 'refusals changed nothing');
 
