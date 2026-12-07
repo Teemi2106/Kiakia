@@ -281,6 +281,15 @@ jobs:
         if: always()
         run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:down
 
+      - name: Upload full-cycle browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-cycle-playwright-${{ github.run_id }}
+          path: apps/web/test-results/
+          if-no-files-found: warn
+          retention-days: 5
+
   settlement-e2e:
     name: independent settlement lifecycle
     runs-on: ubuntu-latest
@@ -325,3 +334,12 @@ jobs:
       - name: Tear the stack down
         if: always()
         run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:down
+
+      - name: Upload settlement browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: settlement-playwright-${{ github.run_id }}
+          path: apps/web/test-results/
+          if-no-files-found: warn
+          retention-days: 5
