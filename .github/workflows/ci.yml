@@ -119,7 +119,7 @@ jobs:
   # The multi-session race harness (supabase/tests/concurrency, see its README). pgTAP runs in one
   # transaction and cannot prove anything about two backends at once. It needs its OWN isolated stack
   # (it commits rows and refuses the default ports), which apps/web/e2e/support/stack.mjs creates
-  # (project kiakia-e2ecycle, db :58322; it also serves the monnify-webhook function, which makes the
+  # (project kiakia-e2ecycle-dispatch, db :28322; it also serves the monnify-webhook function, which makes the
   # start slow). A reduced scale keeps this job to a few minutes; run the full scale (no --scale)
   # locally before a release. This stack setup has run on the GitHub runner; keep it isolated from
   # pgTAP because the harness commits concurrent test rows.
@@ -158,7 +158,7 @@ jobs:
         working-directory: supabase/tests/concurrency
         run: |
           pnpm install --ignore-workspace --frozen-lockfile
-          node run.mjs --scale 0.25 --db-url postgresql://postgres:postgres@127.0.0.1:58322/postgres
+          node run.mjs --scale 0.25 --db-url postgresql://postgres:postgres@127.0.0.1:28322/postgres
 
       - name: Tear the stack down
         if: always()
