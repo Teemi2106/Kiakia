@@ -20,11 +20,16 @@ env:
   MONNIFY_CONTRACT_CODE: "placeholder-contract-code"
   MONNIFY_BASE_URL: "https://sandbox.monnify.com"
   SUPABASE_TELEMETRY_DISABLED: "1"
+  SUPABASE_CLI_VERSION: "2.110.0"
 
 jobs:
-  build:
-    name: lint, typecheck, unit test, build
+  quality:
+    name: ${{ matrix.task }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, typecheck, test, build, edge-tests]
     steps:
       - uses: actions/checkout@v4
 
@@ -38,12 +43,14 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
+        id: install
         run: pnpm install --frozen-lockfile
 
       # §18: "Add a CI grep that fails the build if [the service-role key]
       # appears" outside the two files allowed to reference it, and that no
       # NEXT_PUBLIC_ var name suggests a secret.
       - name: Guard against service-role key leakage
+        if: matrix.task == 'lint'
         run: |
           set -euo pipefail
 
@@ -77,13 +84,15 @@ jobs:
             exit 1
           fi
 
-      - name: lint, typecheck, test, build
-        run: pnpm turbo run lint typecheck test build
+      - name: Run ${{ matrix.task }}
+        if: always() && steps.install.outcome == 'success' && matrix.task != 'edge-tests'
+        run: pnpm turbo run ${{ matrix.task }}
 
       # Edge Function logic (Expo push + messaging helpers) is plain TypeScript with node:test; Deno is not
       # needed. A directory argument does not work on Node 22 (it is resolved as a module), so use a glob.
       # monnify-webhook/monnify.test.ts is a Deno test and is deliberately not matched.
       - name: Edge Function unit tests (node --test)
+        if: always() && steps.install.outcome == 'success' && matrix.task == 'edge-tests'
         run: node --experimental-strip-types --test "supabase/functions/_shared/*.test.ts"
 
   pgtap:
@@ -94,7 +103,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.110.0
+          version: ${{ env.SUPABASE_CLI_VERSION }}
 
       - name: Start local Supabase and apply migrations
         run: supabase start
@@ -104,7 +113,7 @@ jobs:
           set -euo pipefail
           migrations=$(supabase migration list --local)
           printf '%s\n' "$migrations"
-          printf '%s\n' "$migrations" | grep -q '0138'
+          printf '%s\n' "$migrations" | grep -q '0142'
 
       # Explicit file list on purpose: supabase/tests/ also holds NON-pgTAP files in subfolders
       # (h3/bench-discovery.sql is a psql-variable benchmark, h3/migration.template.sql a template,
@@ -146,7 +155,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.110.0
+          version: ${{ env.SUPABASE_CLI_VERSION }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -187,7 +196,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.110.0
+          version: ${{ env.SUPABASE_CLI_VERSION }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -205,14 +214,14 @@ jobs:
         if: always()
         run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:down
 
-  settlement-e2e:
-    name: vendor, rider and admin settlement lifecycle
+  full-cycle-e2e:
+    name: full-cycle browser regression
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      E2E_PROJECT_ID: kiakia-e2ecycle-settlement-ui
+      E2E_PROJECT_ID: kiakia-e2ecycle-full-cycle
       E2E_PORT_BASE: 28520
-      E2E_STACK_DIR: /tmp/kiakia-e2e-settlement-ui
+      E2E_STACK_DIR: /tmp/kiakia-e2e-full-cycle
       MONNIFY_MOCK_PORT: 29280
       E2E_BASE_URL: http://localhost:3110
     steps:
@@ -229,10 +238,13 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.110.0
+          version: ${{ env.SUPABASE_CLI_VERSION }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Confirm workspace Supabase CLI version
+        run: pnpm exec supabase --version
 
       - name: Install Playwright Chromium
         run: pnpm --filter web exec playwright install --with-deps chromium
@@ -264,6 +276,51 @@ jobs:
 
       - name: Run the full-cycle browser tests
         run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle -- e2e/cycle/full-cycle.spec.ts
+
+      - name: Tear the stack down
+        if: always()
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:down
+
+  settlement-e2e:
+    name: independent settlement lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      E2E_PROJECT_ID: kiakia-e2ecycle-settlement-standalone
+      E2E_PORT_BASE: 28620
+      E2E_STACK_DIR: /tmp/kiakia-e2e-settlement-standalone
+      MONNIFY_MOCK_PORT: 29380
+      E2E_BASE_URL: http://localhost:3210
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Confirm workspace Supabase CLI version
+        run: pnpm exec supabase --version
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Start the isolated e2e stack (replays every migration + seed)
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:up
+
+      - name: Run the independent settlement lifecycle browser test
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle -- e2e/cycle/settlement-lifecycle.spec.ts
 
       - name: Tear the stack down
         if: always()

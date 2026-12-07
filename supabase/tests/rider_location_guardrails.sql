@@ -32,6 +32,9 @@ create temporary table riders (
 insert into pg_temp.riders (user_id) values
   (tests.get_supabase_uid('rlg_rider')),
   (tests.get_supabase_uid('rlg_suspended'));
+-- The authenticated assertions below inspect their own temporary fixture row.
+-- Keep this test-only grant scoped to the session's temporary table.
+grant select on pg_temp.profiles, pg_temp.riders to authenticated;
 
 select tests.authenticate_as('rlg_suspended');
 select throws_ok($$ select update_rider_location(9.05, 7.45) $$, '42501', null,

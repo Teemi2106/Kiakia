@@ -223,15 +223,9 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     const reviewLink = admin.getByRole("link", { name: "Review", exact: true });
     await expect(reviewLink).toHaveAttribute("href", `/admin/vendors/${S.vendorId}`);
     const vendorDetailsUrl = new RegExp(`/admin/vendors/${S.vendorId}`);
-    await reviewLink.click();
-    try {
-      await expect(admin).toHaveURL(vendorDetailsUrl, { timeout: 5_000 });
-    } catch {
-      // A client navigation can still be dropped while a freshly-loaded list
-      // is hydrating. Retry this idempotent navigation once.
-      await reviewLink.click();
-      await expect(admin).toHaveURL(vendorDetailsUrl, { timeout: 15_000 });
-    }
+    await reviewLink.focus();
+    await reviewLink.press("Enter");
+    await expect(admin).toHaveURL(vendorDetailsUrl, { timeout: 15_000 });
     await admin.waitForLoadState("networkidle");
     await expect(admin.getByText("Pending approval").first()).toBeVisible();
     await admin.getByRole("button", { name: "Approve vendor" }).click();
@@ -824,8 +818,8 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     await vendor.getByRole("button", { name: "Run demo account check" }).click();
     await expect(vendor.getByRole("status").filter({ hasText: "Demo check complete." })).toBeVisible();
 
-    // The Expo rider earnings screen uses these same authenticated APIs. This
-    // full-cycle suite exercises its signed-in data path against the same DB.
+    // These assertions exercise the authenticated rider APIs only. The Expo
+    // screen itself is covered by the separate rider UI verification.
     ok(await S.rider.db.rpc("update_rider_bank_details", {
       p_bank_name: "E2E Demo Bank",
       p_account_name: cycleUsers.rider.fullName,
@@ -1019,8 +1013,10 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     S.refundOrder1 = refundOrder;
 
     await gotoHydrated(vendor, "/dashboard/orders");
-    await expect(vendor.getByText(refundOrder.code).first()).toBeVisible({ timeout: 20_000 });
-    await vendor.getByRole("button", { name: "Reject" }).click();
+    const refundOrderCard = vendor.getByRole("button").filter({ hasText: refundOrder.code });
+    await expect(refundOrderCard).toBeVisible({ timeout: 20_000 });
+    await refundOrderCard.click();
+    await vendor.getByRole("button", { name: "Reject", exact: true }).click();
     await expect.poll(async () => (await svc().from("orders").select("status").eq("id", refundOrder.id).single()).data?.status, { timeout: 15_000 }).toBe("rejected_by_vendor");
 
     const ledger = await ledgerFor(refundOrder.id);

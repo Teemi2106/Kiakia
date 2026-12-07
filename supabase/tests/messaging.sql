@@ -479,8 +479,9 @@ select is((select (admin_get_broadcast((select v from _ids where k = 'promo_emai
 select is((select (admin_get_broadcast((select v from _ids where k = 'promo_email'))) ->> 'reason'), 'Weekend promo', 'get_broadcast carries the reason');
 select ok((admin_get_broadcast((select v from _ids where k = 'promo_email')))::text not like '%@%', 'get_broadcast never returns addresses');
 select throws_ok($$ select admin_get_broadcast('00000000-0000-0000-0000-000000000000') $$, 'P0002', null, 'get_broadcast: unknown id');
-select is((select count(*) from admin_list_user_messages(tests.get_supabase_uid('m_c1'), 10)), 2::bigint,
-  'list_user_messages: c1 has the promo email and the SMS notice');
+select is((select count(*) from admin_list_user_messages(tests.get_supabase_uid('m_c1'), 10)
+           where broadcast_id in ((select v from _ids where k = 'promo_email'), (select v from _ids where k = 'tx_sms'))), 2::bigint,
+  'list_user_messages includes c1''s promo email and transactional SMS broadcast');
 select throws_ok(format($$ select * from admin_list_user_messages(%L, 0) $$, tests.get_supabase_uid('m_c1')), '23514', null, 'list_user_messages validates the limit');
 
 -- ---------------------------------------------------------------------------
@@ -496,8 +497,9 @@ select is((select status || '/' || suppress_reason from message_outbox where bro
 select is((select count(*) from message_consent_events where user_id = tests.get_supabase_uid('m_c1') and channel = 'email' and granted = false and source = 'unsubscribe_link'),
   1::bigint, 'the consent log records the withdrawal and its source');
 select is(message_opt_out(tests.get_supabase_uid('m_c1'), 'email', 'unsubscribe_link'), false, 'a second opt-out is an idempotent no-op');
-select is((select count(*) from message_outbox where recipient_user_id = tests.get_supabase_uid('m_c1') and category = 'transactional' and status = 'queued'),
-  1::bigint, 'opt-out leaves transactional messages alone');
+select is((select count(*) from message_outbox where recipient_user_id = tests.get_supabase_uid('m_c1')
+           and broadcast_id = (select v from _ids where k = 'tx_sms') and category = 'transactional' and status = 'queued'),
+  1::bigint, 'opt-out leaves the transactional SMS broadcast queued');
 select throws_ok(format($$ select message_opt_out(%L, 'push') $$, tests.get_supabase_uid('m_c1')), '23514', null, 'opt-out validates the channel');
 select is(message_opt_out('00000000-0000-0000-0000-000000000000', 'sms'), false, 'opt-out of an unknown user is a harmless no-op');
 

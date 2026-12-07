@@ -302,7 +302,7 @@ select ok(not has_function_privilege('service_role', '_dispatch_reschedule_unsta
 -- ---------------------------------------------------------------------------
 
 select is((select count(*) from pg_proc where proname = 'admin_dispatch_health' and prosecdef), 1::bigint, 'health: security definer');
-select ok((select proconfig from pg_proc where proname = 'admin_dispatch_health') @> array['search_path=public'], 'health: search_path pinned');
+select ok((select proconfig from pg_proc where proname = 'admin_dispatch_health') @> array['search_path=pg_catalog, public, pg_temp'], 'health: safe search_path pinned');
 select ok(has_function_privilege('service_role', 'admin_dispatch_health()', 'execute')
       and not has_function_privilege('authenticated', 'admin_dispatch_health()', 'execute')
       and not has_function_privilege('anon', 'admin_dispatch_health()', 'execute'), 'health: service_role only');

@@ -138,8 +138,8 @@ values ('00000000-0000-7000-8000-000000000051', tests.get_supabase_uid('rider_a'
 select tests.clear_authentication();
 select throws_ok(
   $$ select * from get_rider_offer_details('00000000-0000-7000-8000-000000000051'::uuid) $$,
-  'P0001',
-  'get_rider_offer_details: no authenticated caller',
+  '42501',
+  'permission denied for function get_rider_offer_details',
   'an unauthenticated caller cannot read offer details, even for an order with no rider assigned yet'
 );
 

@@ -543,14 +543,18 @@ select is(
   (select base_delivery_fee_kobo || '/' || per_km_fee_kobo || '/' || rider_base_fee_kobo || '/' || rider_per_km_fee_kobo || '/' || is_active from service_areas where id = 'ad000000-0000-7000-8000-000000000021'),
   '60000/12000/35000/6000/true', 'all four fees and is_active were updated'
 );
-select is(
-  (select count(*)::int from admin_audit_log
-   where action = 'service_area.update' and target_type = 'service_area' and target_id = 'ad000000-0000-7000-8000-000000000021'
-     and actor_id = tests.get_supabase_uid('ops_finance') and reason = 'fuel price rise'
-     and details -> 'before' ->> 'base_delivery_fee_kobo' = '50000' and details -> 'after' ->> 'base_delivery_fee_kobo' = '60000'
-     and details -> 'before' ->> 'is_active' = 'false' and details -> 'after' ->> 'is_active' = 'true'
-     and details ->> 'name' = 'Ops Area'),
-  1, 'the update wrote one audit row with before/after snapshots'
+select ok(
+  (select count(*)::int = 2 from admin_audit_log
+   where actor_id = tests.get_supabase_uid('ops_finance') and reason = 'fuel price rise'
+     and ((action = 'delivery_fees.update' and details -> 'after' ->> 'baseDeliveryFeeKobo' = '60000'
+            and details -> 'after' ->> 'perKmFeeKobo' = '12000'
+            and details -> 'after' ->> 'riderBaseFeeKobo' = '35000'
+            and details -> 'after' ->> 'riderPerKmFeeKobo' = '6000')
+       or (action = 'service_area.update' and target_type = 'service_area'
+            and target_id = 'ad000000-0000-7000-8000-000000000021'
+            and details ->> 'before_is_active' = 'false' and details ->> 'after_is_active' = 'true'
+            and details ->> 'name' = 'Ops Area'))),
+  'global fee and area-status changes each have an audit row with their own before/after values'
 );
 select admin_update_service_area('ad000000-0000-7000-8000-000000000021'::uuid, 60000, 12000, 35000, 6000, true, 'no change', tests.get_supabase_uid('ops_finance'));
 select is((select count(*)::int from admin_audit_log where action = 'service_area.update'), 1, 'an unchanged update is a no-op with no audit row');

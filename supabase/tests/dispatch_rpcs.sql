@@ -528,7 +528,9 @@ reset role;
 select is(pg_temp.reason((select v from res where k = 'st3'), '23'), 'none_in_range', 'reason: a 1 km cap and the only rider 6.6 km away -> none_in_range');
 select ok(not exists (select 1 from jsonb_array_elements((select v from res where k = 'st1') -> 'stuck_orders') o where o ->> 'reason' = 'offers_pending'),
   'the old reason offers_pending is gone');
-select throws_ok($$ select admin_dispatch_status() $$, 'P0001', null, 'admin_dispatch_status still needs the service role');
+select tests.authenticate_as('dr_vendor');
+select throws_ok($$ select admin_dispatch_status() $$, '42501', null, 'authenticated callers cannot execute admin_dispatch_status');
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- 12. admin_dispatch_order_history
@@ -547,7 +549,9 @@ select is((select v -> 'offers' -> 0 ->> 'status' from res where k = 'h1'), 'dec
 select ok((select (v -> 'offers' -> 0 ->> 'seconds_to_respond') is not null from res where k = 'h1'), 'history: seconds_to_respond for a responded offer');
 select ok((select jsonb_array_length(v -> 'events') >= 4 and v -> 'events' -> 0 ? 'event' from res where k = 'h1'), 'history: events present');
 select is((select v #>> '{dispatch,state}' from res where k = 'h1'), 'assigned', 'history: the order_dispatch row');
-select throws_ok(format($$ select admin_dispatch_order_history(%L::uuid) $$, pg_temp.oid('05')), 'P0001', null, 'history needs the service role');
+select tests.authenticate_as('dr_vendor');
+select throws_ok(format($$ select admin_dispatch_order_history(%L::uuid) $$, pg_temp.oid('05')), '42501', null, 'authenticated callers cannot execute admin_dispatch_order_history');
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- 13. Vendor view: old keys kept, new fields added

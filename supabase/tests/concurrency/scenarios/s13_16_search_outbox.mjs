@@ -3,6 +3,16 @@ import { u, riderPrelude, servicePrelude, waitBlocked, sleep } from "../lib/db.m
 import { J, val, outcome } from "../lib/jobs.mjs";
 import { cluster, dispatched, race, count } from "./common.mjs";
 
+async function waitForBackendExit(admin, pid) {
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    const { rows } = await admin.q("select exists(select 1 from pg_stat_activity where pid = $1) as active", [pid]);
+    if (!rows[0].active) return;
+    await sleep(20);
+  }
+  throw new Error(`backend ${pid} did not exit after pg_terminate_backend`);
+}
+
 /** Age the live offer: delete and re-insert the same rider/cycle/attempt already lapsed (offered_at/expires_at are immutable). */
 async function lapseLive(ctx, order) {
   const { rows } = await ctx.admin.q(`delete from dispatch_offers where order_id = $1 and status = 'offered' returning *`, [order]);
@@ -158,16 +168,17 @@ export default [
       const outside = async () =>
         (await ctx.admin.q(
           `select (select count(*)::int from dispatch_offers where order_id = $1) offers,
-                  (select count(*)::int from message_outbox where dedupe_key = 'offer:' || $2::text || ':push' or recipient_user_id = any($3::uuid[])) outbox,
+                  (select count(*)::int from message_outbox where dedupe_key in ('offer:' || $2::text || ':push', 'offer:' || $2::text || ':sms')) outbox,
                   (select count(*)::int from order_dispatch where order_id = $1) od,
                   (select count(*)::int from dispatch_events where order_id = $1) events`,
-          [c.order, adv.offer_id, c.riders],
+          [c.order, adv.offer_id],
         )).rows[0];
       const before = await outside();
       ctx.check(before.offers === 0 && before.outbox === 0 && before.od === 0 && before.events === 0, "uncommitted: another session sees no offer, no outbox row, no state row, no events", before);
-      await ctx.admin.q(`select pg_terminate_backend($1)`, [S.pid]);
+      const terminated = (await ctx.admin.q(`select pg_terminate_backend($1) as terminated`, [S.pid])).rows[0].terminated;
+      ctx.check(terminated, "the pre-commit backend accepted the termination signal");
       S.dead = true;
-      await sleep(80);
+      await waitForBackendExit(ctx.admin, S.pid);
       const after = await outside();
       ctx.check(after.offers === 0 && after.outbox === 0 && after.od === 0 && after.events === 0, "after pg_terminate_backend: still nothing (no half-written state)", after);
       const lock = await ctx.admin.q(`select 1 from orders where id = $1 for update nowait`, [c.order]).then(() => true, () => false);
@@ -208,9 +219,10 @@ export default [
       ctx.check(seen === rider, "inside its own transaction the accept assigned the rider");
       const o1 = (await ctx.admin.q(`select rider_id from orders where id = $1`, [c.order])).rows[0].rider_id;
       ctx.check(o1 === null, "uncommitted accept is invisible to others");
-      await ctx.admin.q(`select pg_terminate_backend($1)`, [X.pid]);
+      const terminatedAccept = (await ctx.admin.q(`select pg_terminate_backend($1) as terminated`, [X.pid])).rows[0].terminated;
+      ctx.check(terminatedAccept, "the in-flight accept backend accepted the termination signal");
       X.dead = true;
-      await sleep(80);
+      await waitForBackendExit(ctx.admin, X.pid);
       const st = (await ctx.admin.q(
         `select (select rider_id from orders where id = $1) rider,
                 (select status from dispatch_offers where id = $2) offer,

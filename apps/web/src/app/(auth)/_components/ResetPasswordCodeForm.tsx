@@ -16,12 +16,13 @@ const RESEND_COOLDOWN_SECONDS = 60;
 
 export function ResetPasswordCodeForm({ email }: { email: string }) {
   const [state, formAction, pending] = useActionState(verifyPasswordResetCodeAction, initialState);
-  const [resendState, resendAction, resending] = useActionState(requestPasswordResetAction, initialState);
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
-
-  useEffect(() => {
-    if (resendState.success) setCooldown(RESEND_COOLDOWN_SECONDS);
-  }, [resendState]);
+  const resendWithCooldown = async (previousState: FormState, formData: FormData): Promise<FormState> => {
+    const result = await requestPasswordResetAction(previousState, formData);
+    if (result.success) setCooldown(RESEND_COOLDOWN_SECONDS);
+    return result;
+  };
+  const [resendState, resendAction, resending] = useActionState(resendWithCooldown, initialState);
 
   useEffect(() => {
     if (cooldown <= 0) return;
