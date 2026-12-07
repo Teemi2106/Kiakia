@@ -180,12 +180,6 @@ export const setDeliveryFeesSchema = z.object({
   reason: reasonOrDefault("Global delivery fees updated"),
 });
 
-export const setServiceAreaActiveSchema = z.object({
-  serviceAreaId: uuidSchema,
-  isActive: z.enum(["true", "false"]).transform((value) => value === "true"),
-  reason: reasonOrDefault("Delivery area status updated"),
-});
-
 export const recordPayoutSchema = z.object({
   ownerType: z.enum(["vendor", "rider"]),
   ownerId: uuidSchema,

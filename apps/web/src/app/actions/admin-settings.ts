@@ -8,7 +8,6 @@ import {
   firstIssue,
   setDeliveryFeesSchema,
   setPlatformFeeSchema,
-  setServiceAreaActiveSchema,
   setVendorCommissionSchema,
   updateServiceAreaSchema,
 } from "@/lib/validation/admin";
@@ -101,29 +100,6 @@ export async function setDeliveryFeesAction(_prevState: FormState, formData: For
   revalidatePath("/checkout");
   revalidatePath("/cart");
   return { success: true, message: "Saved. These rates now apply across all delivery areas." };
-}
-
-/** Turns one delivery area on or off without changing the global fees. */
-export async function setServiceAreaActiveAction(_prevState: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireFinanceContext();
-
-  const parsed = setServiceAreaActiveSchema.safeParse({
-    serviceAreaId: field(formData, "serviceAreaId"),
-    isActive: field(formData, "isActive"),
-    reason: field(formData, "reason"),
-  });
-  if (!parsed.success) return { error: firstIssue(parsed.error) };
-
-  const { error } = await createAdminClient().rpc("admin_set_service_area_active", {
-    p_service_area_id: parsed.data.serviceAreaId,
-    p_is_active: parsed.data.isActive,
-    p_reason: parsed.data.reason,
-    p_actor_id: session.userId,
-  });
-  if (error) return { error: rpcFailureMessage(error) };
-
-  revalidatePath("/admin/settings");
-  return { success: true };
 }
 
 /**
