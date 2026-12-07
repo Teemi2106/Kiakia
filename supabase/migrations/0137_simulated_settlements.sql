@@ -9,6 +9,14 @@
 -- transitions, reversals, and beneficiary verification never write to
 -- transactions/ledger_entries and never call a payment provider.
 
+alter table admin_audit_log
+  drop constraint admin_audit_log_target_type_check,
+  add constraint admin_audit_log_target_type_check check (target_type in (
+    'user', 'vendor', 'rider', 'rider_document', 'order', 'service_area', 'export',
+    'platform_setting', 'message', 'fleet', 'settlement_policy', 'settlement_batch',
+    'settlement_schedule', 'simulated_settlement'
+  ));
+
 create table vendor_payout_profiles (
   vendor_id uuid primary key references vendors(id) on delete cascade,
   bank_name text not null,
@@ -676,7 +684,7 @@ begin
   where singleton returning * into v_after;
   if (v_before.frequency, v_before.weekly_day, v_before.monthly_day, v_before.scheduled_time)
       is distinct from (v_after.frequency, v_after.weekly_day, v_after.monthly_day, v_after.scheduled_time) then
-    perform _write_admin_audit(p_actor_id, 'settlement.policy.update', 'settlement_policy', null, null,
+    perform _write_admin_audit(p_actor_id, 'settlement.policy.update', 'settlement_policy', uuid_generate_v7(), null,
       jsonb_build_object('before', jsonb_build_object('frequency', v_before.frequency, 'weekly_day', v_before.weekly_day, 'monthly_day', v_before.monthly_day, 'scheduled_time', v_before.scheduled_time),
                          'after', jsonb_build_object('frequency', v_after.frequency, 'weekly_day', v_after.weekly_day, 'monthly_day', v_after.monthly_day, 'scheduled_time', v_after.scheduled_time)));
   end if;
@@ -705,6 +713,7 @@ declare
   v_status text;
   v_reason text;
   v_settlement_id uuid;
+  v_batch_id uuid := uuid_generate_v7();
   v_created integer := 0;
   v_review integer := 0;
   v_total bigint := 0;
@@ -792,8 +801,8 @@ begin
     if v_status = 'under_review' then v_review := v_review + 1; end if;
   end loop;
 
-  perform _write_admin_audit(p_actor_id, 'settlement.simulation.preview', 'settlement_batch', null, null,
-    jsonb_build_object('run_date', p_run_date, 'created', v_created, 'under_review', v_review, 'amount_kobo', v_total,
+  perform _write_admin_audit(p_actor_id, 'settlement.simulation.preview', 'settlement_batch', v_batch_id, null,
+    jsonb_build_object('batch_id', v_batch_id, 'run_date', p_run_date, 'created', v_created, 'under_review', v_review, 'amount_kobo', v_total,
                        'simulated_only', true, 'scheduled_for', v_next));
   return jsonb_build_object('created', v_created, 'under_review', v_review, 'amount_kobo', v_total,
     'scheduled_for', v_next, 'frequency', v_policy.frequency, 'simulated_only', true);

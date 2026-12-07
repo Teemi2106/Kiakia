@@ -173,7 +173,7 @@ begin
       values (v_run.id, 'queued/claimed', 'paused', 'paused', v_run.attempt_count, p_actor_id);
     end loop;
   end if;
-  perform _write_admin_audit(p_actor_id, 'settlement.schedule.update', 'settlement_schedule', null, p_owner_type,
+  perform _write_admin_audit(p_actor_id, 'settlement.schedule.update', 'settlement_schedule', uuid_generate_v7(), p_owner_type,
     jsonb_build_object('owner_type', p_owner_type, 'enabled', v_schedule.enabled, 'scheduled_time', v_schedule.scheduled_time, 'timezone', v_schedule.timezone));
   return v_schedule;
 end;
@@ -206,7 +206,7 @@ begin
     end loop;
   end if;
   perform _write_admin_audit(p_actor_id, case when p_paused then 'settlement.schedule.pause' else 'settlement.schedule.resume' end,
-    'settlement_schedule', null, p_owner_type, jsonb_build_object('owner_type', p_owner_type, 'paused', p_paused));
+    'settlement_schedule', uuid_generate_v7(), p_owner_type, jsonb_build_object('owner_type', p_owner_type, 'paused', p_paused));
   return v_schedule;
 end;
 $$;

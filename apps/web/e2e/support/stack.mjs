@@ -92,6 +92,9 @@ function writeConfig() {
   set(/^shadow_port = \d+/m, `shadow_port = ${PORT_BASE}`);
   set(/^(\[studio\][\s\S]*?^port = )\d+/m, `$1${PORT_BASE + 3}`);
   set(/^(\[local_smtp\][\s\S]*?^port = )\d+/m, `$1${PORT_BASE + 4}`);
+  // Exercise the signup verification-code flow against this stack's Mailpit
+  // inbox. Keep the repository's normal local development setting unchanged.
+  set(/^(\[auth\.email\][\s\S]*?^enable_confirmations = )false/m, "$1true");
   set(/^(\[studio\]\s*\n)enabled = true/m, `$1enabled = false`);
   set(/^(\[edge_runtime\]\s*\n)enabled = false/m, `$1enabled = true`);
   toml = toml.replaceAll("http://localhost:3000", process.env.E2E_BASE_URL ?? "http://localhost:3100");

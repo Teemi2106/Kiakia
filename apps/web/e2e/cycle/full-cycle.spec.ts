@@ -88,6 +88,26 @@ async function gotoHydrated(page: Page, url: string): Promise<void> {
   await page.waitForLoadState("networkidle");
 }
 
+async function latestSignupCode(email: string): Promise<string> {
+  const endpoint = new URL("/view/latest.txt", cycleEnv.inbucketUrl);
+  endpoint.searchParams.set("query", `to:${email}`);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(endpoint);
+      if (response.ok) {
+        const message = await response.text();
+        const code = message.match(/Your verification code is:\s*(\d{6,10})/i)?.[1];
+        if (code) return code;
+      }
+    } catch {
+      // Mailpit can take a moment to receive the local confirmation message.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`No local signup verification code arrived for ${email}`);
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("full cycle: signup -> order -> payment -> delivery -> payout", () => {
@@ -138,10 +158,12 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     await customer.getByLabel("Password", { exact: true }).fill(cycleUsers.password);
     await customer.getByLabel("Confirm password", { exact: true }).fill(cycleUsers.password);
     await customer.getByRole("button", { name: "Create account" }).click();
-    // The local stack has email confirmations off (supabase/config.toml
-    // [auth.email] enable_confirmations = false), so signUp returns a session
-    // and the action redirects straight to /home. With confirmations on you
-    // would read the mail from the stack's Inbucket/Mailpit instead.
+    // stack.mjs enables confirmations only in its copied, disposable config;
+    // read the OTP from that stack's Mailpit inbox and verify through the UI.
+    await expect(customer.getByRole("heading", { name: "Enter your code" })).toBeVisible({ timeout: 30_000 });
+    const code = await latestSignupCode(cycleUsers.customer.email);
+    await customer.getByLabel("Verification code").fill(code);
+    await customer.getByRole("button", { name: "Verify and continue" }).click();
     await expect(customer).toHaveURL(/\/home/, { timeout: 30_000 });
 
     const profiles = ok(await svc().from("profiles").select("id, full_name, phone").eq("full_name", cycleUsers.customer.fullName), "profiles");

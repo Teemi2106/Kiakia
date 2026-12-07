@@ -25,7 +25,7 @@ create or replace function capture_payment(
 returns orders
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public, pg_temp
 as $function$
 declare
   v_order               orders;
