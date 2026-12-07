@@ -13,7 +13,7 @@ const FEE_FIELDS = [
   { name: "riderPerKmFeeNaira", label: "Rider earns: fee per km", key: "riderPerKmFeeKobo" },
 ] as const;
 
-export function DeliveryFeesSection({ fees, canEdit }: { fees: DeliveryFeeSettings; canEdit: boolean }) {
+export function DeliveryFeesSection({ fees, canEdit }: { fees: DeliveryFeeSettings | null; canEdit: boolean }) {
   return (
     <Section title="Delivery fees">
       <div className="flex flex-col gap-4">
@@ -21,7 +21,11 @@ export function DeliveryFeesSection({ fees, canEdit }: { fees: DeliveryFeeSettin
           These rates apply across all delivery areas. New customer orders use the updated delivery rates. Rider pay is calculated when a rider accepts, so changing it can affect orders still waiting for a rider. New areas use the same rates.
         </p>
 
-        {canEdit ? (
+        {fees === null ? (
+          <p role="alert" className="text-sm text-danger">
+            Delivery fee rates could not be loaded. The rest of the settings remain available; refresh this page or contact the technical team if this continues.
+          </p>
+        ) : canEdit ? (
           <AdminActionForm
             action={setDeliveryFeesAction}
             submitLabel="Save delivery fees"

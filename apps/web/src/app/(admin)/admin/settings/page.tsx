@@ -18,14 +18,23 @@ export default async function AdminSettingsPage() {
   await requireAdminContext();
   const financeAccess = await canManageFinance();
 
+  const deliveryFeesResult = getDeliveryFeeSettings().then(
+    (fees) => ({ fees, error: null as Error | null }),
+    (error: unknown) => ({ fees: null, error: error instanceof Error ? error : new Error("Unknown error") }),
+  );
+
   const [areas, deliveryFees, fees, changes, dispatch, dispatchChanges] = await Promise.all([
     listServiceAreas(),
-    getDeliveryFeeSettings(),
+    deliveryFeesResult,
     getPlatformFees(),
     listRecentFeeChanges(),
     getDispatchSettings(),
     listRecentDispatchChanges(),
   ]);
+
+  if (deliveryFees.error) {
+    console.error("[admin/settings] Failed to load global delivery fee settings", deliveryFees.error);
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -36,7 +45,7 @@ export default async function AdminSettingsPage() {
 
       <PlatformFeesSection fees={fees} changes={changes} canEdit={financeAccess} />
 
-      <DeliveryFeesSection fees={deliveryFees} canEdit={financeAccess} />
+      <DeliveryFeesSection fees={deliveryFees.fees} canEdit={financeAccess} />
 
       <RiderMatchingSection settings={dispatch} changes={dispatchChanges} canEdit />
 
