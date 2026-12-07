@@ -239,8 +239,8 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     await loginAsVendor(vendor, cycleUsers.vendor.email, cycleUsers.password);
     await gotoHydrated(vendor, "/dashboard/settings");
     // The switch is a styled label around a visually hidden checkbox: click the label text.
-    await vendor.getByText("Accepting orders", { exact: true }).click();
-    await expect(vendor.getByRole("checkbox", { name: /Accepting orders/ })).toBeChecked();
+    await vendor.getByText("Take new orders", { exact: true }).click();
+    await expect(vendor.getByRole("checkbox", { name: /Take new orders/ })).toBeChecked();
     await vendor.getByRole("button", { name: "Save Changes" }).click();
     await expect(vendor.getByText("Saved.")).toBeVisible();
     await expect
