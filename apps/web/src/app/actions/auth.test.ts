@@ -38,6 +38,7 @@ const {
   resendSignupCodeAction,
   signOutAction,
   updatePasswordAction,
+  verifyPasswordResetCodeAction,
   vendorLoginAction,
   vendorRegisterAction,
   vendorVerifyEmailAction,
@@ -403,12 +404,46 @@ describe("requestPasswordResetAction", () => {
   });
 
   it("returns the identical generic success message for a valid, real-looking email (no user enumeration)", async () => {
+    const resetPasswordForEmail = vi.fn(() => Promise.resolve({ error: null }));
     mockClient.current = supabaseClientMock({
-      auth: { resetPasswordForEmail: vi.fn(() => Promise.resolve({ error: null })) },
+      auth: { resetPasswordForEmail },
     });
     const invalidResult = await requestPasswordResetAction({}, formData({ email: "not-an-email" }));
     const validResult = await requestPasswordResetAction({}, formData({ email: "real.user@example.com" }));
     expect(validResult.success).toBe(invalidResult.success);
+    expect(validResult.recoveryEmail).toBe("real.user@example.com");
+    expect(resetPasswordForEmail).toHaveBeenCalledWith("real.user@example.com");
+  });
+});
+
+describe("verifyPasswordResetCodeAction", () => {
+  it("verifies a recovery OTP and moves to the new-password screen", async () => {
+    const verifyOtp = vi.fn(() => Promise.resolve({ error: null }));
+    mockClient.current = supabaseClientMock({ auth: { verifyOtp } });
+
+    await expect(
+      verifyPasswordResetCodeAction({}, formData({ email: "ada@example.com", code: "123456" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/reset-password?recovery=1");
+
+    expect(verifyOtp).toHaveBeenCalledWith({
+      email: "ada@example.com",
+      token: "123456",
+      type: "recovery",
+    });
+  });
+
+  it("rejects malformed codes without contacting Supabase", async () => {
+    const verifyOtp = vi.fn(() => Promise.resolve({ error: null }));
+    mockClient.current = supabaseClientMock({ auth: { verifyOtp } });
+
+    const result = await verifyPasswordResetCodeAction(
+      {},
+      formData({ email: "ada@example.com", code: "123" }),
+    );
+
+    expect(result.error).toBeTruthy();
+    expect(result.recoveryEmail).toBe("ada@example.com");
+    expect(verifyOtp).not.toHaveBeenCalled();
   });
 });
 
@@ -418,12 +453,12 @@ describe("updatePasswordAction", () => {
     expect(result.error).toBeTruthy();
   });
 
-  it("returns an expired-link message rather than the raw Supabase error", async () => {
+  it("returns an expired-session message rather than the raw Supabase error", async () => {
     mockClient.current = supabaseClientMock({
       auth: { updateUser: vi.fn(() => Promise.resolve({ error: { message: "JWT expired" } })) },
     });
     const result = await updatePasswordAction({}, formData({ password: "abcd1234" }));
-    expect(result.error).toBe("That reset link has expired. Request a new one.");
+    expect(result.error).toBe("Your recovery session has expired. Request a fresh code to continue.");
   });
 
   it("redirects to /home on success", async () => {
