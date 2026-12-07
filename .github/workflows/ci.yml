@@ -240,6 +240,28 @@ jobs:
       - name: Start the isolated e2e stack (replays every migration + seed)
         run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:up
 
+      - name: Inspect isolated escrow-release function privileges
+        run: |
+          docker exec "supabase_db_${E2E_PROJECT_ID}" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -c "
+            SELECT p.oid::regprocedure AS function_name,
+                   pg_get_userbyid(p.proowner) AS function_owner,
+                   p.prosecdef AS security_definer,
+                   p.proconfig AS function_config,
+                   pg_get_userbyid(a.relowner) AS accounts_owner,
+                   has_table_privilege(p.proowner, a.oid, 'SELECT') AS owner_can_select_accounts,
+                   has_table_privilege(p.proowner, a.oid, 'INSERT') AS owner_can_insert_accounts
+            FROM pg_proc AS p
+            CROSS JOIN pg_class AS a
+            JOIN pg_namespace AS n ON n.oid = a.relnamespace
+            WHERE p.oid IN (
+              'public.verify_delivery_and_release_escrow(uuid,text)'::regprocedure,
+              'public._complete_delivery(uuid,text,text,uuid)'::regprocedure
+            )
+              AND n.nspname = 'public'
+              AND a.relname = 'accounts'
+            ORDER BY function_name;
+          "
+
       - name: Run the full-cycle browser tests
         run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle -- e2e/cycle/full-cycle.spec.ts
 
