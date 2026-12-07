@@ -339,6 +339,7 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
 
   test("3b. checkout creates a pending-payment order and hands off to Monnify", async () => {
     await gotoHydrated(customer, "/cart");
+    await customer.getByRole("button", { name: "Cart, 2 items" }).click();
     await expect(customer.getByText(cycleUsers.dish.name).first()).toBeVisible();
     await customer.getByRole("button", { name: /Proceed to Checkout/ }).click();
     await expect(customer).toHaveURL(/\/checkout/);
