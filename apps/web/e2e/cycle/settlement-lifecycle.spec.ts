@@ -139,7 +139,7 @@ test("vendor/admin settlement UIs and authenticated rider settlement data are in
     await vendor.getByRole("button", { name: "Run demo account check" }).click();
     await expect(vendor.getByRole("status").filter({ hasText: "Demo check complete." })).toBeVisible();
     await gotoHydrated(vendor, "/dashboard/earnings");
-    await expect(vendor.getByText(/2233/)).toBeVisible();
+    await expect(vendor.getByText(/^E2E Demo Bank.*2233$/)).toBeVisible();
     await expect(vendor.locator("body")).not.toContainText(bankVendor);
 
     const svc = serviceClient();
