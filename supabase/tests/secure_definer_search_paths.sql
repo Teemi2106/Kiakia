@@ -1,6 +1,6 @@
 -- Regression checks for SECURITY DEFINER temp-object shadowing hardening.
 BEGIN;
-SELECT plan(2);
+SELECT plan(3);
 
 SELECT ok(
   NOT EXISTS (
@@ -37,6 +37,22 @@ SELECT ok(
       )
   ),
   'application SECURITY DEFINER functions put pg_catalog first and pg_temp last'
+);
+
+SELECT ok(
+  EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    WHERE p.oid = 'public.check_wallet_hold_not_negative()'::regprocedure
+      AND p.prosecdef
+      AND EXISTS (
+        SELECT 1
+        FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS config(config_item)
+        WHERE config_item LIKE 'search_path=pg_catalog,%'
+          AND config_item ~ ',[[:space:]]*pg_temp[[:space:]]*$'
+      )
+  ),
+  'the deferred wallet-hold ledger guard uses owner privileges at commit'
 );
 
 SELECT * FROM finish();
