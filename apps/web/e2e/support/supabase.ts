@@ -42,6 +42,26 @@ export async function signIn(email: string, password: string = cycleUsers.passwo
   return { db, userId: data.user.id };
 }
 
+export async function latestSignupCode(email: string): Promise<string> {
+  const endpoint = new URL("/view/latest.txt", cycleEnv.inbucketUrl);
+  endpoint.searchParams.set("query", `to:${email}`);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(endpoint);
+      if (response.ok) {
+        const message = await response.text();
+        const code = message.match(/Your verification code is:\s*(\d{6,10})/i)?.[1];
+        if (code) return code;
+      }
+    } catch {
+      // Mailpit can take a moment to receive the local confirmation message.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`No local signup verification code arrived for ${email}`);
+}
+
 /**
  * Unwraps a supabase-js result, turning an error into a thrown, descriptive one.
  * Returns `any` on purpose: the client is untyped (no generated schema here) and
@@ -105,10 +125,15 @@ export async function registerRiderLikeTheApp(user: { email: string; fullName: s
     password: cycleUsers.password,
     options: { data: { full_name: user.fullName, phone: user.phone } },
   });
-  if (signUp.error || !signUp.data.user || !signUp.data.session) {
-    throw new Error(`rider signUp failed (is email confirmation off on the local stack?): ${signUp.error?.message}`);
-  }
+  if (signUp.error || !signUp.data.user) throw new Error(`rider signUp failed: ${signUp.error?.message}`);
   const userId = signUp.data.user.id;
+  if (!signUp.data.session) {
+    const token = await latestSignupCode(user.email);
+    const verified = await db.auth.verifyOtp({ email: user.email, token, type: "signup" });
+    if (verified.error || !verified.data.session) {
+      throw new Error(`rider signup verification failed: ${verified.error?.message ?? "no session returned"}`);
+    }
+  }
 
   ok(await db.rpc("register_rider", { p_vehicle_type: "motorcycle", p_plate_number: `E2E-${cycleUsers.runId.slice(-4).toUpperCase()}` }), "register_rider");
 

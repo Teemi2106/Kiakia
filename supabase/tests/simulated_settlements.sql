@@ -128,7 +128,7 @@ reset role;
 select tests.authenticate_as_service_role();
 select is((admin_update_settlement_policy('weekly', 5::smallint, 15::smallint, '09:00'::time, tests.get_supabase_uid('settlement_finance'))).frequency, 'weekly', 'finance can configure weekly previews');
 select is((select count(*)::int from admin_audit_log where action = 'settlement.policy.update'), 1, 'policy changes are audited');
-select throws_ok(format($$select admin_update_settlement_policy('daily', 1::smallint, 1::smallint, '09:00'::time, %L::uuid)$$, tests.get_supabase_uid('settlement_other_rider')), '42501', null, 'a nonfinance account cannot change the settlement policy');
+select throws_ok(format($$select admin_update_settlement_policy('daily', 1::smallint, 1::smallint, '09:00'::time, %L::uuid)$$, tests.get_supabase_uid('settlement_other_rider')), 'P0001', null, 'a nonfinance account cannot change the settlement policy');
 
 select is((select count(*)::int from transactions where reference like 'SETTLE-ORDER-%-escrow'), 5, 'five source escrow transactions exist before preview');
 select is((admin_create_simulated_settlements('2031-01-06', tests.get_supabase_uid('settlement_finance'))->>'created')::int, 5, 'preview creates one consolidated record per beneficiary');

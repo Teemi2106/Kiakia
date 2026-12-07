@@ -335,6 +335,7 @@ end;
 $$;
 revoke all on function settlement_schedule_enqueue_due(timestamptz) from public, anon, authenticated;
 revoke all on function settlement_schedule_tick() from public, anon, authenticated;
+grant execute on function settlement_schedule_enqueue_due(timestamptz) to service_role;
 grant execute on function settlement_schedule_tick() to service_role;
 
 -- Settlement lifecycle notifications use the established vendor and rider

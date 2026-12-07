@@ -9,6 +9,7 @@ import {
   initPendingPayment,
   latestOrderForCustomer,
   ledgerFor,
+  latestSignupCode,
   netFor,
   ok,
   registerRiderLikeTheApp,
@@ -88,26 +89,6 @@ async function gotoHydrated(page: Page, url: string): Promise<void> {
   await page.waitForLoadState("networkidle");
 }
 
-async function latestSignupCode(email: string): Promise<string> {
-  const endpoint = new URL("/view/latest.txt", cycleEnv.inbucketUrl);
-  endpoint.searchParams.set("query", `to:${email}`);
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(endpoint);
-      if (response.ok) {
-        const message = await response.text();
-        const code = message.match(/Your verification code is:\s*(\d{6,10})/i)?.[1];
-        if (code) return code;
-      }
-    } catch {
-      // Mailpit can take a moment to receive the local confirmation message.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`No local signup verification code arrived for ${email}`);
-}
-
 test.describe.configure({ mode: "serial" });
 
 test.describe("full cycle: signup -> order -> payment -> delivery -> payout", () => {
@@ -182,6 +163,10 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
     await vendor.getByLabel("Password", { exact: true }).fill(cycleUsers.password);
     await vendor.getByLabel("Confirm password", { exact: true }).fill(cycleUsers.password);
     await vendor.getByRole("button", { name: "Create account" }).click();
+    await expect(vendor.getByRole("heading", { name: "Enter your code" })).toBeVisible({ timeout: 30_000 });
+    const code = await latestSignupCode(cycleUsers.vendor.email);
+    await vendor.getByLabel("Verification code").fill(code);
+    await vendor.getByRole("button", { name: "Verify and continue" }).click();
     await expect(vendor).toHaveURL(/\/onboarding/, { timeout: 30_000 });
 
     await vendor.getByLabel("Store Name").fill(cycleUsers.storeName);
