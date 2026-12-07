@@ -82,6 +82,8 @@ Stood in:
 Requirements: Docker running, Node >= 20.9, pnpm, `pnpm install` done, Chromium installed for Playwright
 (`pnpm --filter web exec playwright install chromium`). Free ports: 58320-58324 (Supabase), 3100 (app),
 59080 (Monnify mock). The default stack dir is `<os tmp>/kiakia-e2e-stack`; override with `E2E_STACK_DIR`.
+The stack helper uses the repository-pinned Supabase CLI from pnpm's PATH; it does not use `npx` or write
+to npm's cache. It disables Supabase CLI telemetry for its child processes so restricted user profiles work.
 
 ```bash
 pnpm --filter web e2e:cycle:up     # copy supabase/ to a temp workdir, start an isolated stack, serve the Edge Function
@@ -97,6 +99,24 @@ fixtures (for example, `The Place` / `Jollof Rice`). Start the isolated stack wi
 render latency for a prefetched vendor, and checks that a revisit uses the cached public menu. The spec asserts the
 loopback/throwaway-stack guard before it opens the app. It does not change the seeded vendors, menus, cart, orders,
 or payments; the normal vendor-view analytics event may be recorded in the disposable local database.
+
+For database integration tests on the same throwaway stack, start it as above, then run from the repository root:
+Set `SUPABASE_TELEMETRY_DISABLED=1` for direct CLI invocations on machines where the user profile is read-only
+(`$env:SUPABASE_TELEMETRY_DISABLED='1'` in PowerShell; `export SUPABASE_TELEMETRY_DISABLED=1` in Bash).
+
+```bash
+pnpm exec supabase migration list --local --workdir "${TMPDIR:-/tmp}/kiakia-e2e-stack"
+pnpm exec supabase test db $(ls supabase/tests/*.sql) --workdir "${TMPDIR:-/tmp}/kiakia-e2e-stack"
+cd supabase/tests/concurrency
+pnpm install --ignore-workspace
+node run.mjs --only 17 --db-url postgresql://postgres:postgres@127.0.0.1:58322/postgres
+cd ../../..
+pnpm --filter web e2e:cycle:down
+```
+
+On Windows, set `E2E_STACK_DIR` to a directory under your temp folder before starting the stack, then pass that
+same path to each `--workdir`. The migration list should show `0138` applied after a clean stack start. Never
+replace the loopback database URL with a hosted database.
 
 The first `up` pulls the Supabase images (several minutes); later ones take ~1.5 minutes. `e2e:cycle` builds the
 app (~1.5 minutes) before the spec starts, and the spec itself takes about five minutes.

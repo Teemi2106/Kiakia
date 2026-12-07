@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EarningsDesktop } from "./_components/EarningsDesktop";
 import { EarningsMobile } from "./_components/EarningsMobile";
+import { VendorSettlementPanel, type SettlementScheduleView, type VendorPayoutProfileView, type VendorSettlementView } from "./_components/VendorSettlementPanel";
 
 export const metadata: Metadata = { title: "Earnings" };
 
@@ -44,6 +45,20 @@ export default async function VendorEarningsPage() {
     computeVendorPendingEscrowKobo(supabase, admin, vendor.id, vendor.commission_bps),
   ]);
 
+  const [profileResult, settlementResult, scheduleResult, periodsResult] = await Promise.all([
+    supabase.rpc("get_my_payout_profile", { p_owner_type: "vendor" }),
+    supabase.rpc("get_my_simulated_settlements", { p_owner_type: "vendor", p_limit: 20 }),
+    supabase.rpc("get_my_settlement_schedule", { p_owner_type: "vendor" }),
+    supabase.rpc("get_vendor_earnings_periods"),
+  ]);
+  if (profileResult.error || settlementResult.error || scheduleResult.error || periodsResult.error) {
+    throw new Error(profileResult.error?.message ?? settlementResult.error?.message ?? scheduleResult.error?.message ?? periodsResult.error?.message ?? "Could not load settlement details");
+  }
+  const profile = profileResult.data as unknown as VendorPayoutProfileView;
+  const settlements = (settlementResult.data ?? []) as unknown as VendorSettlementView[];
+  const schedule = ((scheduleResult.data ?? [])[0] ?? null) as SettlementScheduleView | null;
+  const periods = periodsResult.data?.[0] ?? { today_kobo: 0, week_kobo: 0, month_kobo: 0, settled_kobo: 0 };
+
   if (accountsResult.error) {
     throw new Error(accountsResult.error.message);
   }
@@ -56,7 +71,7 @@ export default async function VendorEarningsPage() {
         admin.from("account_balances").select("account_id, balance_kobo").in("account_id", accountIds),
         admin
           .from("ledger_entries")
-          .select("id, amount_kobo, direction, entry_type, created_at")
+          .select("id, amount_kobo, direction, entry_type, created_at, order_id")
           .in("account_id", accountIds)
           .order("created_at", { ascending: false })
           .limit(50),
@@ -69,12 +84,16 @@ export default async function VendorEarningsPage() {
   if (payoutsResult.error) {
     throw new Error(payoutsResult.error.message);
   }
+  const orderIds = [...new Set((payoutsResult.data ?? []).flatMap((row) => row.order_id ? [row.order_id] : []))];
+  const orderCodeResult = orderIds.length ? await admin.from("orders").select("id, code").in("id", orderIds) : { data: [], error: null };
+  if (orderCodeResult.error) throw new Error(orderCodeResult.error.message);
+  const orderCodes = new Map((orderCodeResult.data ?? []).map((order) => [order.id, order.code]));
 
   const availableAccountId = accounts.find((a) => a.kind === "available")?.id;
   const availableKobo = (balancesResult.data ?? []).find((b) => b.account_id === availableAccountId)?.balance_kobo ?? 0;
   const realPayouts = payoutsResult.data;
 
-  const payouts = realPayouts || [];
+  const payouts = (realPayouts || []).map((payout) => ({ ...payout, order_code: payout.order_id ? orderCodes.get(payout.order_id) ?? null : null }));
 
   return (
     <>
@@ -92,6 +111,7 @@ export default async function VendorEarningsPage() {
           payouts={payouts}
         />
       </div>
+      <VendorSettlementPanel profile={profile} settlements={settlements} schedule={schedule} availableKobo={availableKobo} pendingKobo={pendingKobo} todayKobo={periods.today_kobo} weekKobo={periods.week_kobo} monthKobo={periods.month_kobo} settledKobo={periods.settled_kobo} />
     </>
   );
 }

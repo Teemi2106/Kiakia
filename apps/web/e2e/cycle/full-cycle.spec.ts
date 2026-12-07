@@ -18,7 +18,7 @@ import {
   type Signed,
 } from "../support/supabase";
 import { formatNaira, koboOf } from "@kiakia/domain";
-import { getMockRefunds, sendMonnifyWebhook, setMockTransaction } from "../support/monnify-webhook";
+import { getMockRefunds, getMockTransferAttempts, sendMonnifyWebhook, setMockTransaction } from "../support/monnify-webhook";
 import { advanceUntil, liveOffer, offersFor, retireStaleDispatchOrders, seedRiderLocation, setDispatchSettingAs } from "../support/dispatch";
 
 /**
@@ -780,6 +780,121 @@ test.describe("full cycle: signup -> order -> payment -> delivery -> payout", ()
 
     await customer.goto(`/orders/${S.orderId}/tracking`);
     await expect(customer.getByRole("heading", { name: "Order delivered", level: 1 })).toBeVisible();
+  });
+
+  test("7c. vendor, rider and admin settlement lifecycle remains simulation-only", async () => {
+    // Vendor profile setup and the demo check go through the vendor's real UI.
+    await gotoHydrated(vendor, "/dashboard/earnings");
+    await vendor.getByLabel("Bank name").fill("E2E Demo Bank");
+    await vendor.getByLabel("Account name").fill(cycleUsers.storeName);
+    await vendor.getByLabel("10-digit account number").fill("1111222233");
+    await vendor.getByRole("button", { name: "Save account details" }).click();
+    await expect(vendor.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await vendor.getByRole("button", { name: "Run demo account check" }).click();
+    await expect(vendor.getByRole("status").filter({ hasText: "Demo check complete." })).toBeVisible();
+
+    // The Expo rider earnings screen uses these same authenticated APIs. This
+    // full-cycle suite exercises its signed-in data path against the same DB.
+    ok(await S.rider.db.rpc("update_rider_bank_details", {
+      p_bank_name: "E2E Demo Bank",
+      p_account_name: cycleUsers.rider.fullName,
+      p_account_number: "3333444455",
+    }), "save rider payout profile");
+    ok(await S.rider.db.rpc("simulate_my_payout_account_verification", { p_owner_type: "rider" }), "rider demo account check");
+
+    const beforeVendorBalance = await accountBalanceKobo("vendor", S.vendorId);
+    const beforeRiderBalance = await accountBalanceKobo("rider", S.rider.userId);
+    const payoutEntryCount = async () => {
+      const { count, error } = await svc().from("ledger_entries").select("id", { count: "exact", head: true }).eq("entry_type", "payout");
+      if (error) throw new Error(`count payout ledger entries: ${error.message}`);
+      return count ?? 0;
+    };
+    const payoutTransactionCount = async () => {
+      const { count, error } = await svc().from("transactions").select("id", { count: "exact", head: true }).eq("kind", "payout");
+      if (error) throw new Error(`count payout transactions: ${error.message}`);
+      return count ?? 0;
+    };
+    const beforePayoutEntries = await payoutEntryCount();
+    const beforePayoutTransactions = await payoutTransactionCount();
+    const beforeTransferAttempts = await getMockTransferAttempts();
+
+    const dateParts = new Intl.DateTimeFormat("en", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const datePart = (type: string) => dateParts.find((part) => part.type === type)?.value ?? "";
+    const runDate = `${datePart("year")}-${datePart("month")}-${datePart("day")}`;
+
+    // Admin creation is driven from the monitoring page, not by directly
+    // calling the service-only preview RPC.
+    await gotoHydrated(admin, "/admin/payouts/simulated");
+    await admin.getByLabel("Run date").fill(runDate);
+    await admin.getByRole("button", { name: "Build simulated preview" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Created" })).toContainText("Simulation only.");
+
+    const vendorPreview = ok(await svc().from("simulated_settlements").select("id, amount_kobo, status, simulation_only").eq("owner_type", "vendor").eq("owner_id", S.vendorId).eq("run_date", runDate).single(), "vendor preview") as { id: string; amount_kobo: number; status: string; simulation_only: boolean };
+    const riderPreview = ok(await svc().from("simulated_settlements").select("id, amount_kobo, status, simulation_only").eq("owner_type", "rider").eq("owner_id", S.rider.userId).eq("run_date", runDate).single(), "rider preview") as { id: string; amount_kobo: number; status: string; simulation_only: boolean };
+    expect(vendorPreview).toMatchObject({ amount_kobo: S.vendorShareKobo, status: "scheduled", simulation_only: true });
+    expect(riderPreview).toMatchObject({ amount_kobo: S.riderShareKobo, status: "scheduled", simulation_only: true });
+
+    // The vendor sees the preview from the earnings page. The rider read model
+    // and notification query are the same endpoints used by kiakia-rider.
+    await gotoHydrated(vendor, "/dashboard/earnings");
+    const vendorPreviewCard = vendor.locator("article").filter({ hasText: "Simulation only" }).filter({ hasText: runDate });
+    await expect(vendorPreviewCard).toContainText(formatNaira(koboOf(S.vendorShareKobo)));
+    await expect(vendorPreviewCard).toContainText(S.orderCode);
+
+    const riderPreviews = ok(await S.rider.db.rpc("get_my_simulated_settlements", { p_owner_type: "rider", p_limit: 20 }), "rider settlement history") as Array<{ settlement_id: string; amount_kobo: number; status: string; order_codes: string[] }>;
+    expect(riderPreviews).toEqual(expect.arrayContaining([expect.objectContaining({
+      settlement_id: riderPreview.id,
+      amount_kobo: S.riderShareKobo,
+      status: "scheduled",
+      order_codes: expect.arrayContaining([S.orderCode]),
+    })]));
+    const riderSchedule = ok(await S.rider.db.rpc("get_my_settlement_schedule", { p_owner_type: "rider" }), "rider settlement schedule") as Array<{ timezone: string }>;
+    expect(riderSchedule[0]?.timezone).toBe("Africa/Lagos");
+
+    const transition = async (settlementId: string, beneficiary: string, status: string) => {
+      await gotoHydrated(admin, "/admin/payouts/simulated");
+      const row = admin.getByRole("row").filter({ hasText: beneficiary }).filter({ hasText: runDate });
+      await row.getByLabel("Next simulation status").selectOption(status);
+      await row.getByRole("button", { name: "Update simulation" }).click();
+      const label = status.replaceAll("_", " ");
+      await expect(row.getByRole("status")).toContainText(`Simulation status changed to ${label}.`);
+      await expect.poll(async () => {
+        const result = await svc().from("simulated_settlements").select("status").eq("id", settlementId).single();
+        return result.data?.status;
+      }).toBe(status);
+    };
+    await transition(riderPreview.id, cycleUsers.rider.fullName, "processing");
+    await transition(riderPreview.id, cycleUsers.rider.fullName, "succeeded");
+    await transition(riderPreview.id, cycleUsers.rider.fullName, "reversed");
+    await transition(vendorPreview.id, cycleUsers.storeName, "failed");
+
+    const riderNotifications = ok(await S.rider.db.from("rider_notifications")
+      .select("settlement_status, simulation_only, body")
+      .eq("settlement_id", riderPreview.id), "rider settlement notifications") as Array<{ settlement_status: string; simulation_only: boolean; body: string }>;
+    expect(riderNotifications.map((notification) => notification.settlement_status).sort()).toEqual(["processing", "reversed", "scheduled", "succeeded"]);
+    expect(riderNotifications.every((notification) => notification.simulation_only && notification.body.includes("no money was sent"))).toBe(true);
+    const vendorNotifications = ok(await svc().from("notifications")
+      .select("settlement_status, simulation_only, body")
+      .eq("settlement_id", vendorPreview.id), "vendor settlement notifications") as Array<{ settlement_status: string; simulation_only: boolean; body: string }>;
+    expect(vendorNotifications.map((notification) => notification.settlement_status).sort()).toEqual(["failed", "scheduled"]);
+    expect(vendorNotifications.every((notification) => notification.simulation_only && notification.body.includes("no money was sent"))).toBe(true);
+
+    // Replaying this date from the admin interface is idempotent. The preview
+    // and its status changes leave authoritative ledger balances untouched.
+    await gotoHydrated(admin, "/admin/payouts/simulated");
+    await admin.getByLabel("Run date").fill(runDate);
+    await admin.getByRole("button", { name: "Build simulated preview" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Created 0 preview(s)" })).toContainText("Simulation only.");
+    expect(await accountBalanceKobo("vendor", S.vendorId)).toBe(beforeVendorBalance);
+    expect(await accountBalanceKobo("rider", S.rider.userId)).toBe(beforeRiderBalance);
+    expect(await payoutEntryCount()).toBe(beforePayoutEntries);
+    expect(await payoutTransactionCount()).toBe(beforePayoutTransactions);
+    expect(await getMockTransferAttempts()).toEqual(beforeTransferAttempts);
   });
 
   // ------------------------------------------------------------------ 8

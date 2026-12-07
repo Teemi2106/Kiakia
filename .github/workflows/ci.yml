@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, sandbox]
   pull_request:
 
 env:
@@ -19,6 +19,7 @@ env:
   MONNIFY_API_SECRET: "placeholder-monnify-api-secret"
   MONNIFY_CONTRACT_CODE: "placeholder-contract-code"
   MONNIFY_BASE_URL: "https://sandbox.monnify.com"
+  SUPABASE_TELEMETRY_DISABLED: "1"
 
 jobs:
   build:
@@ -86,17 +87,24 @@ jobs:
         run: node --experimental-strip-types --test "supabase/functions/_shared/*.test.ts"
 
   pgtap:
-    name: pgTAP (RLS + transition_order)
+    name: pgTAP (all database suites)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.110.0
 
       - name: Start local Supabase and apply migrations
         run: supabase start
+
+      - name: Verify clean migration replay
+        run: |
+          set -euo pipefail
+          migrations=$(supabase migration list --local)
+          printf '%s\n' "$migrations"
+          printf '%s\n' "$migrations" | grep -q '0138'
 
       # Explicit file list on purpose: supabase/tests/ also holds NON-pgTAP files in subfolders
       # (h3/bench-discovery.sql is a psql-variable benchmark, h3/migration.template.sql a template,
@@ -113,8 +121,8 @@ jobs:
   # (it commits rows and refuses the default ports), which apps/web/e2e/support/stack.mjs creates
   # (project kiakia-e2ecycle, db :58322; it also serves the monnify-webhook function, which makes the
   # start slow). A reduced scale keeps this job to a few minutes; run the full scale (no --scale)
-  # locally before a release. NOT yet run on a GitHub runner: if the stack start proves flaky there,
-  # this job is the one to demote to a manual workflow (the README still lists the local recipe).
+  # locally before a release. This stack setup has run on the GitHub runner; keep it isolated from
+  # pgTAP because the harness commits concurrent test rows.
   concurrency:
     name: dispatch concurrency harness (scale 0.25)
     runs-on: ubuntu-latest
@@ -133,7 +141,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.121.0
+          version: 2.110.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -146,6 +154,78 @@ jobs:
         run: |
           pnpm install --ignore-workspace --frozen-lockfile
           node run.mjs --scale 0.25 --db-url postgresql://postgres:postgres@127.0.0.1:58322/postgres
+
+      - name: Tear the stack down
+        if: always()
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:down
+
+  settlement-concurrency:
+    name: simulated settlement concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.110.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Start the isolated e2e stack (replays every migration + seed)
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:up
+
+      - name: Run the settlement race scenario
+        working-directory: supabase/tests/concurrency
+        run: |
+          pnpm install --ignore-workspace --frozen-lockfile
+          node run.mjs --only 17 --db-url postgresql://postgres:postgres@127.0.0.1:58322/postgres
+
+      - name: Tear the stack down
+        if: always()
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:down
+
+  settlement-e2e:
+    name: vendor, rider and admin settlement lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.110.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Start the isolated e2e stack (replays every migration + seed)
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle:up
+
+      - name: Run the full-cycle browser tests
+        run: SUPABASE_CLI=supabase pnpm --filter web e2e:cycle
 
       - name: Tear the stack down
         if: always()

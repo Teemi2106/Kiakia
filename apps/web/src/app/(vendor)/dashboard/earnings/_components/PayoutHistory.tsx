@@ -92,7 +92,7 @@ export function PayoutHistory({ payouts }: PayoutHistoryProps) {
                   className="transition-colors hover:bg-kk-sand"
                 >
                   <td className="px-6 py-4 text-sm font-bold text-kk-ink">
-                    #{payout.id.slice(0, 8).toUpperCase()}
+                    {payout.order_code ? `Order ${payout.order_code}` : `#${payout.id.slice(0, 8).toUpperCase()}`}
                   </td>
                   <td className="px-6 py-4 text-sm text-kk-cocoa">
                     {new Date(payout.created_at).toLocaleDateString("en-NG", {

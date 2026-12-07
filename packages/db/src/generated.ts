@@ -232,6 +232,9 @@ export interface Database {
           created_at: string;
           /** 0098: machine tag for system notifications, unique per order (e.g. 'no_rider_nearby'). */
           kind: string | null;
+          settlement_id: string | null;
+          settlement_status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review" | null;
+          simulation_only: boolean;
         };
         // 0038_customer_notifications.sql:39 revokes insert/delete from both
         // authenticated and anon outright (rows are written only by the two
@@ -363,6 +366,8 @@ export interface Database {
           bank_name: string | null;
           bank_account_name: string | null;
           bank_account_number: string | null;
+          bank_verification_status: "unverified" | "requires_reverification" | "simulated_verified";
+          bank_verified_at: string | null;
           /** 0113: the fleet that manages this rider; null = KiaKia-direct. Written only by admin_set_rider_fleet(). */
           fleet_id: string | null;
           created_at: string;
@@ -384,6 +389,8 @@ export interface Database {
           bank_name?: string | null;
           bank_account_name?: string | null;
           bank_account_number?: string | null;
+          bank_verification_status?: "unverified" | "requires_reverification" | "simulated_verified";
+          bank_verified_at?: string | null;
         };
         Update: {
           user_id?: string;
@@ -400,6 +407,8 @@ export interface Database {
           bank_name?: string | null;
           bank_account_name?: string | null;
           bank_account_number?: string | null;
+          bank_verification_status?: "unverified" | "requires_reverification" | "simulated_verified";
+          bank_verified_at?: string | null;
         };
         Relationships: [];
       };
@@ -598,6 +607,101 @@ export interface Database {
           rating_avg?: number;
           rating_count?: number;
         };
+        Relationships: [];
+      };
+      vendor_payout_profiles: {
+        Row: {
+          vendor_id: string;
+          bank_name: string;
+          bank_account_name: string;
+          bank_account_number: string;
+          verification_status: "unverified" | "requires_reverification" | "simulated_verified";
+          verified_at: string | null;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      payout_profile_history: {
+        Row: {
+          id: string;
+          owner_type: "vendor" | "rider";
+          owner_id: string;
+          action: "created" | "changed" | "simulated_verification";
+          bank_name: string;
+          bank_account_name: string;
+          old_account_last4: string | null;
+          new_account_last4: string | null;
+          verification_status: "unverified" | "requires_reverification" | "simulated_verified";
+          actor_id: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      settlement_policy: {
+        Row: {
+          singleton: boolean;
+          frequency: "daily" | "weekly" | "monthly";
+          weekly_day: number;
+          monthly_day: number;
+          scheduled_time: string;
+          timezone: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      simulated_settlements: {
+        Row: {
+          id: string;
+          owner_type: "vendor" | "rider";
+          owner_id: string;
+          run_date: string;
+          period_start: string;
+          period_end: string;
+          amount_kobo: number;
+          status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review";
+          scheduled_for: string;
+          simulation_only: true;
+          review_reason: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      settlement_items: {
+        Row: {
+          id: string;
+          settlement_id: string;
+          source_ledger_entry_id: string;
+          order_id: string;
+          amount_kobo: number;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      settlement_events: {
+        Row: {
+          id: string;
+          settlement_id: string;
+          previous_status: string | null;
+          new_status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review";
+          reason: string | null;
+          actor_id: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       vendor_staff: {
@@ -1526,6 +1630,9 @@ export interface Database {
           body: string;
           is_read: boolean;
           created_at: string;
+          settlement_id: string | null;
+          settlement_status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review" | null;
+          simulation_only: boolean;
         };
         // insert/delete have no authenticated-reachable path at all
         // (revoked from both authenticated and anon); update is permitted
@@ -2660,6 +2767,123 @@ export interface Database {
           description: string | null;
           created_at: string;
         };
+      };
+      update_vendor_payout_profile: {
+        Args: { p_bank_name: string; p_account_name: string; p_account_number: string };
+        Returns: Json;
+      };
+      get_my_payout_profile: {
+        Args: { p_owner_type: "vendor" | "rider" };
+        Returns: Json;
+      };
+      simulate_my_payout_account_verification: {
+        Args: { p_owner_type: "vendor" | "rider" };
+        Returns: Json;
+      };
+      get_settlement_policy: {
+        Args: Record<string, never>;
+        Returns: {
+          frequency: "daily" | "weekly" | "monthly";
+          weekly_day: number;
+          monthly_day: number;
+          scheduled_time: string;
+          timezone: string;
+        }[];
+      };
+      get_my_settlement_schedule: {
+        Args: { p_owner_type: "vendor" | "rider" };
+        Returns: { scheduled_time: string; timezone: string; enabled: boolean; paused: boolean }[];
+      };
+      admin_update_settlement_schedule: {
+        Args: { p_owner_type: "vendor" | "rider"; p_enabled: boolean; p_scheduled_time: string; p_actor_id: string };
+        Returns: { owner_type: "vendor" | "rider"; enabled: boolean; paused: boolean; scheduled_time: string; timezone: string; active_from_date: string; updated_by: string | null; updated_at: string };
+      };
+      admin_pause_settlement_schedule: {
+        Args: { p_owner_type: "vendor" | "rider"; p_paused: boolean; p_actor_id: string };
+        Returns: { owner_type: "vendor" | "rider"; enabled: boolean; paused: boolean; scheduled_time: string; timezone: string; active_from_date: string; updated_by: string | null; updated_at: string };
+      };
+      admin_settlement_schedule_monitoring: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      admin_settlement_reconciliation_report: {
+        Args: { p_from?: string | null; p_to?: string | null };
+        Returns: Json;
+      };
+      get_my_simulated_settlements: {
+        Args: { p_owner_type: "vendor" | "rider"; p_limit?: number };
+        Returns: {
+          settlement_id: string;
+          owner_type: "vendor" | "rider";
+          amount_kobo: number;
+          status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review";
+          run_date: string;
+          period_start: string;
+          period_end: string;
+          scheduled_for: string;
+          review_reason: string | null;
+          order_codes: string[];
+          created_at: string;
+        }[];
+      };
+      get_rider_earnings_periods: {
+        Args: Record<string, never>;
+        Returns: { today_kobo: number; week_kobo: number; month_kobo: number; pending_kobo: number }[];
+      };
+      get_vendor_earnings_periods: {
+        Args: Record<string, never>;
+        Returns: { today_kobo: number; week_kobo: number; month_kobo: number; settled_kobo: number }[];
+      };
+      admin_update_settlement_policy: {
+        Args: {
+          p_frequency: "daily" | "weekly" | "monthly";
+          p_weekly_day: number;
+          p_monthly_day: number;
+          p_scheduled_time: string;
+          p_actor_id: string;
+        };
+        Returns: {
+          singleton: boolean;
+          frequency: "daily" | "weekly" | "monthly";
+          weekly_day: number;
+          monthly_day: number;
+          scheduled_time: string;
+          timezone: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+      };
+      admin_create_simulated_settlements: {
+        Args: { p_run_date: string; p_actor_id: string };
+        Returns: Json;
+      };
+      admin_transition_simulated_settlement: {
+        Args: {
+          p_settlement_id: string;
+          p_to_status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review";
+          p_reason: string | null;
+          p_actor_id: string;
+        };
+        Returns: {
+          id: string;
+          owner_type: "vendor" | "rider";
+          owner_id: string;
+          run_date: string;
+          period_start: string;
+          period_end: string;
+          amount_kobo: number;
+          status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review";
+          scheduled_for: string;
+          simulation_only: true;
+          review_reason: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+      };
+      admin_log_settlement_export: {
+        Args: { p_actor_id: string; p_filters: Json };
+        Returns: string;
       };
       /** Where the order's <code>-refund ledger transaction credited: "wallet", "gateway", or null if never refunded (0080). */
       order_refund_destination: {

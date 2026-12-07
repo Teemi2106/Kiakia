@@ -49,6 +49,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
         title="Payouts"
         description="Record completed vendor and rider transfers, or review customer wallet withdrawal requests. Customer requests remain reserved until rejected or recorded as paid after a transfer."
       />
+      <Link href="/admin/payouts/simulated" className="w-fit rounded-lg border border-border px-4 py-2 text-sm font-medium text-brand-600 hover:underline">Open settlement simulations</Link>
 
       <LinkTabs
         label="Payouts"

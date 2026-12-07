@@ -36,9 +36,7 @@ iterations, for a smoke run), `--json out.json`, `--keep-cron`, `--no-cleanup`, 
 `node run.mjs --scale 0.25` (about a quarter of the iterations: a smoke run that still exercises every scenario and every
 invariant). It is NOT a replacement for the full run: before releasing a change to anything under dispatch (migrations 0099+,
 `_dispatch_*`, accept/decline RPCs, the tick) run the full scale locally (no `--scale`) and record the result in
-`docs/dispatch-design.md`. The CI job has not been observed on a hosted runner yet (it needs Docker-in-runner, a second Supabase
-stack and the Edge Runtime for the monnify-webhook function that `e2e:cycle:up` also serves); if it proves flaky there, move it to
-a manually-triggered workflow and keep this manual requirement.
+`docs/dispatch-design.md`. Historical run 47496499243 started the stack and ran the harness, but scenario 15 failed; that commit predates settlement scenario 17. A separate settlement-concurrency job now runs `node run.mjs --only 17` against its own throwaway stack. Neither historical result verifies settlement concurrency. The current settlement job must pass on the reviewed changes.
 
 On Windows, `stack.mjs` skips `node_modules` when it copies `supabase/` (pnpm symlinks cannot be copied
 without privileges), which is what lets `e2e:cycle:up` work with this folder installed.
@@ -88,6 +86,7 @@ offer with a still-queued push; every live offer has exactly one push row; no ri
 | 14 | ring expansion and a rider just across an H3 cell boundary (ring asserted against an independent SQL computation) |
 | 15 | crash safety: killed session leaves no offer / outbox row; committed offer + push; claim path; killed accept |
 | 16 | dedupe_key under concurrent enqueues, late push suppressed, `get_dispatch_offer` authoritative, withdrawn push once |
+| 17 | concurrent scheduled-settlement ticks: one daily claim and one completion |
 
 ## Notes
 

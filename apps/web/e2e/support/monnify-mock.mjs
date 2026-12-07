@@ -33,6 +33,7 @@ const transactions = new Map();
 /** @type {Map<string, string>} paymentReference -> transactionReference */
 const byPaymentRef = new Map();
 const refunds = [];
+const transferAttempts = [];
 let seq = 0;
 
 function envelope(body, ok = true) {
@@ -137,6 +138,18 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/__control/refunds") {
       return send(res, 200, JSON.stringify(refunds));
+    }
+
+    if (req.method === "GET" && url.pathname === "/__control/transfer-attempts") {
+      return send(res, 200, JSON.stringify(transferAttempts));
+    }
+
+    // A settlement simulation must never call a provider disbursement route.
+    // Record and reject any such request so the browser test can prove the
+    // simulated lifecycle made no transfer attempt.
+    if (req.method === "POST" && /\/(?:disbursements|transfers?)(?:\/|$)/i.test(url.pathname)) {
+      transferAttempts.push(`${req.method} ${url.pathname}`);
+      return send(res, 403, envelope({ message: "Transfers are disabled in the local test provider." }, false));
     }
 
     if (req.method === "GET" && url.pathname.startsWith("/checkout/")) {

@@ -5,6 +5,8 @@ export interface Payout {
   direction: string;
   entry_type: string;
   created_at: string;
+  order_id: string | null;
+  order_code: string | null;
 }
 
 export interface Vendor {

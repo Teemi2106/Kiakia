@@ -37,7 +37,14 @@ const PORT_BASE = Number(process.env.E2E_PORT_BASE ?? 58320); // api=+1, db=+2, 
 const API_PORT = PORT_BASE + 1;
 const MOCK_PORT = Number(process.env.MONNIFY_MOCK_PORT ?? 59080);
 const WEBHOOK_SECRET = process.env.E2E_MONNIFY_SECRET ?? "e2e-local-monnify-secret";
-const CLI = (process.env.SUPABASE_CLI ?? "npx -y supabase@2.121.0").split(" ");
+// The workspace pins Supabase CLI in pnpm-lock.yaml. Resolve it from pnpm's
+// PATH instead of making npx download it into the user's npm cache.
+const CLI = (process.env.SUPABASE_CLI ?? "supabase").split(" ");
+const CLI_ENV = {
+  ...process.env,
+  // CI and restricted dev boxes may not allow writes to the user profile.
+  SUPABASE_TELEMETRY_DISABLED: process.env.SUPABASE_TELEMETRY_DISABLED ?? "1",
+};
 
 // Refuse the one thing this script must never do.
 if (PROJECT_ID === "kiakia" || [54321, 54322, 54323, 54324, 55321, 55322].includes(API_PORT)) {
@@ -51,6 +58,7 @@ function cli(args, opts = {}) {
     encoding: "utf8",
     shell: process.platform === "win32",
     cwd: stackDir,
+    env: CLI_ENV,
   });
 }
 
@@ -74,7 +82,7 @@ function writeConfig() {
   set(/^(\[db\][\s\S]*?^port = )\d+/m, `$1${PORT_BASE + 2}`);
   set(/^shadow_port = \d+/m, `shadow_port = ${PORT_BASE}`);
   set(/^(\[studio\][\s\S]*?^port = )\d+/m, `$1${PORT_BASE + 3}`);
-  set(/^(\[inbucket\][\s\S]*?^port = )\d+/m, `$1${PORT_BASE + 4}`);
+  set(/^(\[local_smtp\][\s\S]*?^port = )\d+/m, `$1${PORT_BASE + 4}`);
   set(/^(\[studio\]\s*\n)enabled = true/m, `$1enabled = false`);
   set(/^(\[edge_runtime\]\s*\n)enabled = false/m, `$1enabled = true`);
   toml = toml.replaceAll("http://localhost:3000", process.env.E2E_BASE_URL ?? "http://localhost:3100");
@@ -152,6 +160,7 @@ async function up() {
       detached: true,
       stdio: ["ignore", openLog(out), openLog(out)],
       shell: process.platform === "win32",
+      env: CLI_ENV,
     },
   );
   child.unref();

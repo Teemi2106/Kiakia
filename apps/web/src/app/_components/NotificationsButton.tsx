@@ -18,6 +18,9 @@ interface Notification {
   body: string;
   is_read: boolean;
   created_at: string;
+  settlement_id: string | null;
+  settlement_status: "scheduled" | "processing" | "succeeded" | "failed" | "reversed" | "under_review" | null;
+  simulation_only: boolean;
 }
 
 /**
@@ -250,7 +253,7 @@ function NotificationsMenu({
     const { createClient } = await import("@/lib/supabase/client");
     const { data } = await createClient()
       .from("notifications")
-      .select("id, order_id, title, body, is_read, created_at")
+      .select("id, order_id, title, body, is_read, created_at, settlement_id, settlement_status, simulation_only")
       .eq(column, value)
       .order("created_at", { ascending: false })
       .limit(FEED_LIMIT);
@@ -347,6 +350,7 @@ function NotificationsMenu({
                     {!n.is_read && <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-kk-red" />}
                     <div className={n.is_read ? "ml-3.5" : ""}>
                       <p className="font-inter text-sm font-semibold text-kk-ink">{n.title}</p>
+                      {n.simulation_only && <span className="mt-1 inline-block rounded-full bg-kk-sand px-2 py-0.5 font-inter text-[10px] font-semibold uppercase tracking-wide text-kk-cocoa">Simulation only</span>}
                       <p className="mt-0.5 font-inter text-xs text-kk-cocoa">{n.body}</p>
                       <p className="mt-1 font-inter text-[11px] text-kk-cocoa/70">{timeAgo(n.created_at)}</p>
                       {n.order_id && (

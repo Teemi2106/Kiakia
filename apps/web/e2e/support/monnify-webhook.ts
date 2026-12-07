@@ -65,3 +65,8 @@ export async function getMockRefunds(): Promise<Array<Record<string, unknown>>> 
   const res = await fetch(`${cycleEnv.monnifyMockUrl}/__control/refunds`);
   return (await res.json()) as Array<Record<string, unknown>>;
 }
+
+export async function getMockTransferAttempts(): Promise<string[]> {
+  const res = await fetch(`${cycleEnv.monnifyMockUrl}/__control/transfer-attempts`);
+  return (await res.json()) as string[];
+}

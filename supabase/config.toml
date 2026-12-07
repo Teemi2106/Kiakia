@@ -28,7 +28,7 @@ enabled = true
 enabled = true
 port = 54323
 
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 
@@ -41,11 +41,11 @@ enabled = true
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000"]
 jwt_expiry = 3600
-enable_signup = false
+enable_signup = true
 
 [auth.email]
-enable_signup = false
-enable_confirmations = true
+enable_signup = true
+enable_confirmations = false
 # Emailed code length (6-10) and lifetime; keep otpCodeSchema in
 # apps/web/src/lib/validation/auth.ts in step with the length.
 otp_length = 6
