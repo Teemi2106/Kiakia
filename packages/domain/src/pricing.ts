@@ -20,6 +20,11 @@ export interface OrderTotalsInput {
   readonly discountKobo: Kobo;
 }
 
+/** Customer price for one menu item or option; the vendor-entered amount is preserved. */
+export function customerPriceKobo(vendorPriceKobo: Kobo, commissionBps: number): Kobo {
+  return addKobo(vendorPriceKobo, applyBps(vendorPriceKobo, commissionBps));
+}
+
 export interface OrderTotals extends OrderTotalsInput {
   readonly totalKobo: Kobo;
 }
@@ -47,14 +52,12 @@ export interface SettlementSplit {
 }
 
 /**
- * Splits a completed order into the three ledger legs released from escrow
- * on delivery (§9's worked example, §12's escrow-release flow). Commission
- * is taken from the food subtotal only — delivery fee passes through to the
- * rider in full, and the service fee is pure platform revenue.
+ * Splits a new order into the three ledger legs released from escrow.
+ * `subtotalKobo` is the vendor-entered food price. Commission is charged
+ * to the customer on top of that price.
  *
- * Reproduces §9's worked example exactly:
- *   ₦12,500 order (₦10,000 food / ₦2,000 delivery / ₦500 service, 15% commission)
- *   -> vendor ₦8,500, rider ₦2,000, platform ₦2,000.
+ * Example: ₦10,000 vendor food price, ₦2,000 delivery, ₦500 service,
+ * 15% commission -> vendor ₦10,000, rider ₦2,000, platform ₦2,000.
  */
 export function computeSettlementSplit(
   subtotalKobo: Kobo,
@@ -63,7 +66,7 @@ export function computeSettlementSplit(
   commissionBps: number,
 ): SettlementSplit {
   const commissionKobo = applyBps(subtotalKobo, commissionBps);
-  const vendorKobo = subtractKobo(subtotalKobo, commissionKobo);
+  const vendorKobo = subtotalKobo;
   const platformKobo = addKobo(commissionKobo, serviceFeeKobo);
 
   return { vendorKobo, riderKobo: deliveryFeeKobo, platformKobo };

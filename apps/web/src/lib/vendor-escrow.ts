@@ -20,8 +20,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *
  * This derives the same number honestly instead: sum, over this vendor's
  * own captured-but-not-yet-resolved orders, of the vendor's share
- * (subtotal_kobo minus commission — exactly verify_delivery_and_release_escrow()'s
- * own v_vendor_kobo formula, kept in sync with it). "Not yet resolved" means
+ * (the snapshotted vendor subtotal for new orders, or subtotal minus
+ * commission for older orders). "Not yet resolved" means
  * neither a "<code>-escrow" transaction (0020 — released to vendor/rider/
  * platform on delivery) nor a "<code>-refund" transaction (0031 —
  * unwound back to the customer by an admin) exists yet for that order.
@@ -38,7 +38,7 @@ export async function computeVendorPendingEscrowKobo(
 ): Promise<number> {
   const { data: paidOrders } = await ordersClient
     .from("orders")
-    .select("code, subtotal_kobo")
+    .select("code, subtotal_kobo, vendor_subtotal_kobo")
     .eq("vendor_id", vendorId)
     .eq("payment_status", "paid");
 
@@ -58,6 +58,6 @@ export async function computeVendorPendingEscrowKobo(
     .filter((order) => !resolvedCodes.has(order.code))
     .reduce((sum, order) => {
       const commissionKobo = Math.round((order.subtotal_kobo * commissionBps) / 10000);
-      return sum + (order.subtotal_kobo - commissionKobo);
+      return sum + (order.vendor_subtotal_kobo ?? order.subtotal_kobo - commissionKobo);
     }, 0);
 }

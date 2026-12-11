@@ -60,6 +60,7 @@ export interface OrderRow {
   service_area_id: string | null;
   status: OrderStatus;
   subtotal_kobo: number;
+  vendor_subtotal_kobo: number | null;
   delivery_fee_kobo: number;
   service_fee_kobo: number;
   discount_kobo: number;
@@ -797,6 +798,7 @@ export interface Database {
           service_area_id: string | null;
           status: OrderStatus;
           subtotal_kobo: number;
+          vendor_subtotal_kobo: number | null;
           delivery_fee_kobo: number;
           service_fee_kobo: number;
           discount_kobo: number;
@@ -842,6 +844,7 @@ export interface Database {
           rider_id?: string | null;
           service_area_id?: string | null;
           subtotal_kobo: number;
+          vendor_subtotal_kobo?: number | null;
           delivery_fee_kobo?: number;
           service_fee_kobo?: number;
           discount_kobo?: number;
@@ -2517,6 +2520,10 @@ export interface Database {
       get_service_fee_bps: {
         Args: Record<string, never>;
         Returns: number;
+      };
+      get_customer_menu_prices: {
+        Args: { p_item_ids: string[] };
+        Returns: { menu_item_id: string; price_kobo: number }[];
       };
       admin_set_vendor_commission: {
         Args: {

@@ -1,9 +1,10 @@
 // app/(customer)/vendors/[slug]/page.tsx
-import { mealCategoryLabel } from "@kiakia/domain";
+import { customerPriceKobo, koboOf, mealCategoryLabel } from "@kiakia/domain";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { TrackEvent } from "../../_components/TrackEvent";
 import { VendorMenu } from "./_components/VendorMenu";
 import type {
@@ -48,6 +49,14 @@ export default async function VendorPage({
   if (!vendorRow || vendorRow.status !== "active") {
     notFound();
   }
+
+  const { data: pricing } = await createAdminClient()
+    .from("vendors")
+    .select("commission_bps")
+    .eq("id", vendorRow.id)
+    .single();
+  if (!pricing) throw new Error("Vendor pricing is unavailable.");
+  const commissionBps = pricing.commission_bps;
 
   const vendor: VendorSummary = {
     id: vendorRow.id,
@@ -120,7 +129,7 @@ export default async function VendorPage({
       name: item.name,
       description: item.description,
       imageUrl: item.image_url,
-      priceKobo: item.price_kobo,
+      priceKobo: customerPriceKobo(koboOf(item.price_kobo), commissionBps),
       isAvailable: item.is_available,
       optionGroups: (groupRows ?? [])
         .filter((group) => group.menu_item_id === item.id)
@@ -135,7 +144,7 @@ export default async function VendorPage({
             .map((option) => ({
               id: option.id,
               name: option.name,
-              priceDeltaKobo: option.price_delta_kobo,
+              priceDeltaKobo: customerPriceKobo(koboOf(option.price_delta_kobo), commissionBps),
               isAvailable: option.is_available,
             })),
         })),

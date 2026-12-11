@@ -170,10 +170,19 @@ export async function getHomeRecommendations(): Promise<HomeRecommendations> {
 
     // ---- 4. Candidates: available item + (no category | active category).
     const candidates: RecCandidate[] = [];
+    const candidateItems = itemsResult.data ?? [];
+    if (candidateItems.length === 0) return EMPTY;
+    const { data: displayedPrices, error: priceError } = await supabase.rpc("get_customer_menu_prices", {
+      p_item_ids: candidateItems.map((item) => item.id),
+    });
+    if (priceError || !displayedPrices) return EMPTY;
+    const displayedPriceById = new Map(displayedPrices.map((item) => [item.menu_item_id, item.price_kobo]));
     for (const item of itemsResult.data ?? []) {
       const vendor = vendors.get(item.vendor_id);
       if (!vendor) continue;
       if (item.category_id && !activeCategoryIds.has(item.category_id)) continue;
+      const customerPrice = displayedPriceById.get(item.id);
+      if (customerPrice === undefined) continue;
       candidates.push({
         menuItemId: item.id,
         name: item.name,
@@ -181,7 +190,7 @@ export async function getHomeRecommendations(): Promise<HomeRecommendations> {
         vendorName: vendor.row.name,
         vendorSlug: vendor.row.slug,
         categoryKey: item.category_id ? (categoryKeyById.get(item.category_id) ?? null) : null,
-        priceKobo: item.price_kobo,
+        priceKobo: customerPrice,
         imageUrl: item.image_url,
         prepMins: item.prep_mins ?? vendor.row.avg_prep_mins,
         distanceM: vendor.distanceM,

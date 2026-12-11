@@ -116,7 +116,16 @@ function build(world: World, errorOn?: string) {
     order_ratings: table(world.ratings ?? [], err("order_ratings")),
     customer_events: table(world.events ?? [], err("customer_events")),
   };
-  state.client.current = supabaseClientMock({ from: tables as unknown as Record<string, never> });
+  const prices = (world.items ?? [itemRow("i1", "v-near")]).map((item) => {
+    const vendor = (world.vendors ?? [vendorRow()]).find((row) => row.id === item.vendor_id);
+    const bps = Number(vendor?.commission_bps ?? 1500);
+    const base = Number(item.price_kobo);
+    return { menu_item_id: item.id, price_kobo: base + Math.round(base * bps / 10000) };
+  });
+  state.client.current = supabaseClientMock({
+    from: tables as unknown as Record<string, never>,
+    rpc: { get_customer_menu_prices: { data: prices, error: null } },
+  });
   return tables as Record<keyof typeof tables, Table>;
 }
 
@@ -139,6 +148,14 @@ const delivered = (id: string, customer: string) => ({
 });
 
 describe("getHomeRecommendations - customer scoping (privacy)", () => {
+  it("shows the customer price with commission included", async () => {
+    build({
+      vendors: [vendorRow({ commission_bps: 500 })],
+      items: [itemRow("i1", "v-near", { price_kobo: 500_000 })],
+    });
+    expect((await getHomeRecommendations()).items[0]?.priceKobo).toBe(525_000);
+  });
+
   it("filters orders, ratings, events and the address by the caller's own customer_id", async () => {
     const t = build({});
     await getHomeRecommendations();

@@ -166,7 +166,7 @@ select tests.authenticate_as('pf_customer');
 select is(
   (select service_fee_kobo from place_order('bf000000-0000-7000-8000-000000000011'::uuid, '{"line1": "1 Test"}'::jsonb,
      st_geogfromtext('POINT(7.5 9.5)'), null)),
-  10000::bigint, 'an order placed at the default 2% pays a 10000 kobo service fee on 500000');
+  11500::bigint, 'an order placed at the default 2% pays a 11500 kobo service fee on the customer subtotal of 575000');
 
 -- ---------------------------------------------------------------------------
 -- 6. Change the fee (finance), audit, no-op
@@ -213,16 +213,16 @@ select is(get_service_fee_bps(), 500, 'checkout now sees the new rate (500 bps)'
 select is(
   (select service_fee_kobo from place_order('bf000000-0000-7000-8000-000000000012'::uuid, '{"line1": "1 Test"}'::jsonb,
      st_geogfromtext('POINT(7.5 9.5)'), null)),
-  25000::bigint, 'an order placed after the change pays 5% (25000 kobo on 500000)');
+  28750::bigint, 'an order placed after the change pays 5% on the customer subtotal of 575000');
 
 select tests.authenticate_as_service_role();
 select is(
   (select array_agg(service_fee_kobo order by service_fee_kobo) from orders where vendor_id = 'bf000000-0000-7000-8000-000000000002'),
-  array[10000::bigint, 25000::bigint],
-  'the earlier order still holds its original 10000 kobo service fee; the new one holds 25000');
+  array[11500::bigint, 28750::bigint],
+  'the earlier order keeps its original service fee; the new one uses the changed rate');
 select is(
   (select array_agg(total_kobo order by total_kobo) from orders where vendor_id = 'bf000000-0000-7000-8000-000000000002'),
-  array[560000::bigint, 575000::bigint],
+  array[636500::bigint, 653750::bigint],
   'order totals are subtotal + delivery + the fee in force when each was placed');
 
 -- ---------------------------------------------------------------------------

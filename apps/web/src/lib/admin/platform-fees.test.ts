@@ -63,6 +63,6 @@ describe("platformFeeExample", () => {
     expect(platformFeeExample("service_fee_bps", 0, format)).toBe("On a ₦5,000 order the service fee is ₦0.");
   });
   it("words the default commission example for a vendor", () => {
-    expect(platformFeeExample("default_vendor_commission_bps", 1500, format)).toBe("On ₦5,000 of food sales a new vendor pays ₦750 commission.");
+    expect(platformFeeExample("default_vendor_commission_bps", 1500, format)).toBe("On a vendor price of ₦5,000, the customer sees ₦5,750 including ₦750 commission.");
   });
 });
