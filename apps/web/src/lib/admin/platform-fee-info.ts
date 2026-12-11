@@ -28,8 +28,8 @@ export const PLATFORM_FEES: readonly PlatformFeeInfo[] = [
   {
     key: "default_vendor_commission_bps",
     title: "Commission for new vendors",
-    whoPays: "The vendor pays this, out of their food sales.",
-    what: "The commission a store starts with when it joins. You can still set a different commission for any one store.",
+    whoPays: "The customer pays this on top of the vendor's food price.",
+    what: "The commission added to a new store's menu prices. You can still set a different commission for any one store.",
     appliesTo: "Stores that join after you save. Stores already on KiaKia keep their current commission.",
     maxBps: 5000,
   },
@@ -56,5 +56,5 @@ export function platformFeeExample(key: PlatformFeeKey, bps: number, format: (ko
     const reward = format(koboOf(coins * 10)).replace(/\.00$/, "");
     return `On ${order} of delivered food orders customers earn up to ${coins} coins (${reward} value), capped at ₦500 per order.`;
   }
-  return `On ${order} of food sales a new vendor pays ${fee} commission.`;
+  return `On a vendor price of ${order}, the customer sees ${format(EXAMPLE_SUBTOTAL_KOBO + amount).replace(/\.00$/, "")} including ${fee} commission.`;
 }

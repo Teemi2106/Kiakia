@@ -2,7 +2,7 @@
 
 import { createMenuItemAction, updateMenuItemAction, type FormState } from "@/app/actions/menu";
 import { createAdminVendorMenuItemAction } from "@/app/actions/admin-menu";
-import { applyBps, formatNaira, koboOf, MEAL_CATEGORIES, subtractKobo } from "@kiakia/domain";
+import { applyBps, customerPriceKobo, formatNaira, koboOf, MEAL_CATEGORIES } from "@kiakia/domain";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -35,11 +35,7 @@ export function MenuItemForm({
   adminMode = false,
 }: {
   vendorId: string;
-  /** vendors.commission_bps — used only to show the vendor their own net
-   * payout as they type a price, never sent anywhere: place_order() and
-   * verify_delivery_and_release_escrow() re-derive the real commission
-   * server-side from the live vendors row at order time, not from
-   * anything this form computes. */
+  /** vendors.commission_bps, used only for the price preview. */
   commissionBps: number;
   existingItem?: ExistingItem;
   /** The same menu editor can be used by admins assisting a vendor. */
@@ -58,7 +54,7 @@ export function MenuItemForm({
     if (!Number.isFinite(naira) || naira <= 0) return null;
     const priceKobo = koboOf(Math.round(naira * 100));
     const commissionKobo = applyBps(priceKobo, commissionBps);
-    return { commissionKobo, netKobo: subtractKobo(priceKobo, commissionKobo) };
+    return { commissionKobo, customerKobo: customerPriceKobo(priceKobo, commissionBps), vendorKobo: priceKobo };
   }, [priceNaira, commissionBps]);
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
@@ -162,12 +158,9 @@ export function MenuItemForm({
               className="w-full rounded-xl border border-kk-line bg-kk-card py-2.5 pl-7 pr-3.5 text-sm text-kk-ink outline-none placeholder:text-kk-cocoa/50 focus:border-kk-red focus:ring-2 focus:ring-kk-red-ink/20"
             />
           </div>
-          {/* Show the vendor's estimated earnings so the fee is clear before
-              they save a price. */}
           {payout && (
             <p className="mt-1.5 text-xs text-kk-cocoa">
-              Estimated earnings: <span className="font-semibold text-kk-green-ink">{formatNaira(payout.netKobo)}</span>{" "}
-              after KiaKia&apos;s {(commissionBps / 100).toFixed(1)}% fee ({formatNaira(payout.commissionKobo)})
+              You&apos;ll receive <span className="font-semibold text-kk-green-ink">{formatNaira(payout.vendorKobo)}</span>. Customers see {formatNaira(payout.customerKobo)}, including {(commissionBps / 100).toFixed(1)}% commission ({formatNaira(payout.commissionKobo)}).
             </p>
           )}
         </div>

@@ -6,7 +6,7 @@
 -- or by CI's `pgtap` job.
 
 begin;
-select plan(7);
+select plan(9);
 
 select tests.create_supabase_user('customer_a');
 select tests.create_supabase_user('customer_b');
@@ -152,8 +152,8 @@ update vendors set min_order_kobo = 0 where id = '00000000-0000-7000-8000-000000
 -- caller" — the wrong failure for what this assertion means to prove.
 select tests.authenticate_as('customer_a');
 
--- A valid placement re-derives the subtotal from live menu_items pricing
--- (250000 * 2 = 500000), not the cart's fabricated 1-kobo unit price.
+-- A valid placement re-derives the vendor subtotal and customer surcharge
+-- from live menu pricing, not the cart's fabricated 1-kobo unit price.
 select is(
   (select subtotal_kobo from place_order(
      '00000000-0000-7000-8000-000000000013'::uuid,
@@ -161,8 +161,21 @@ select is(
      st_geogfromtext('POINT(7.5 9.5)'), -- same point as the vendor -> ~0 distance
      null
    )),
+  575000::bigint,
+  'customer subtotal includes 15% commission on the vendor price'
+);
+
+select is(
+  (select vendor_subtotal_kobo from orders where vendor_id = '00000000-0000-7000-8000-000000000011'),
   500000::bigint,
-  'subtotal is re-derived from live menu_items prices, not the cart snapshot'
+  'the order snapshots the full vendor-entered food price for payout'
+);
+
+select is(
+  (select sum(line_total_kobo)::bigint from order_items where order_id =
+    (select id from orders where vendor_id = '00000000-0000-7000-8000-000000000011')),
+  575000::bigint,
+  'the customer-facing item lines reconcile with the food subtotal'
 );
 
 -- The cart is retired after a successful placement.
@@ -172,10 +185,10 @@ select is(
   'the cart is marked converted after a successful place_order()'
 );
 
--- total_kobo = subtotal + delivery_fee + service_fee exactly (500000 + 50000 + 10000).
+-- total_kobo = marked-up subtotal + delivery fee + service fee.
 select is(
   (select total_kobo from orders where vendor_id = '00000000-0000-7000-8000-000000000011'),
-  560000::bigint,
+  636500::bigint,
   'total_kobo equals subtotal + delivery_fee + service_fee exactly'
 );
 

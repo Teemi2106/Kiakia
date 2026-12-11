@@ -1,11 +1,12 @@
 import "server-only";
 
-import { mealCategoryLabel } from "@kiakia/domain";
+import { customerPriceKobo, koboOf, mealCategoryLabel } from "@kiakia/domain";
 import type { Database } from "@kiakia/db";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { clientEnv } from "@/lib/env.client";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getMeasuredSupabaseFetch, measureServerTiming } from "@/lib/performance/server";
 import { CUSTOMER_VENDOR_MENU_CACHE_TAG } from "./browse-cache-tags";
 import type {
@@ -116,7 +117,7 @@ async function loadPublicVendorMenu(slug: string) {
   if (vendorError || !vendorRow || vendorRow.status !== "active") return null;
 
   const supabase = await createPublicBrowseClient();
-  const [{ data: categoryData }, { data: itemData }, groupsResult, optionsResult] =
+  const [{ data: categoryData }, { data: itemData }, groupsResult, optionsResult, pricingResult] =
     await Promise.all([
       supabase
         .from("menu_categories")
@@ -137,7 +138,17 @@ async function loadPublicVendorMenu(slug: string) {
         .from("options")
         .select("id, group_id, name, price_delta_kobo, is_available, option_groups!inner(menu_items!inner(vendor_id))")
         .eq("option_groups.menu_items.vendor_id", vendorRow.id),
+      createAdminClient()
+        .from("vendors")
+        .select("commission_bps")
+        .eq("id", vendorRow.id)
+        .single(),
     ]);
+
+  if (pricingResult.error || !pricingResult.data) {
+    throw new Error("Vendor pricing is unavailable.");
+  }
+  const commissionBps = pricingResult.data.commission_bps;
 
   const categoryRows = (categoryData ?? []) as unknown as CategoryRow[];
   const itemRows = (itemData ?? []) as unknown as ItemRow[];
@@ -165,7 +176,7 @@ async function loadPublicVendorMenu(slug: string) {
       options: (optionsByGroup.get(group.id) ?? []).map((option) => ({
         id: option.id,
         name: option.name,
-        priceDeltaKobo: option.price_delta_kobo,
+        priceDeltaKobo: customerPriceKobo(koboOf(option.price_delta_kobo), commissionBps),
         isAvailable: option.is_available,
       })),
     });
@@ -177,7 +188,7 @@ async function loadPublicVendorMenu(slug: string) {
     name: item.name,
     description: item.description,
     imageUrl: item.image_url,
-    priceKobo: item.price_kobo,
+    priceKobo: customerPriceKobo(koboOf(item.price_kobo), commissionBps),
     isAvailable: item.is_available,
     optionGroups: groupsByItem.get(item.id) ?? [],
   });
@@ -229,7 +240,7 @@ async function loadPublicVendorMenu(slug: string) {
 export async function getPublicVendorMenu(slug: string) {
   const requestId = (await headers()).get("x-kiakia-request-id") ?? undefined;
   return measureServerTiming("vendor_menu_load", () => loadPublicVendorMenu(slug), {
-    query_count: 5,
+    query_count: 6,
     ...(requestId ? { request_id: requestId } : {}),
   });
 }
