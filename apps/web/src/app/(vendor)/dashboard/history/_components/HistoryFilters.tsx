@@ -27,7 +27,7 @@ export function HistoryFilters({
             type="text"
             placeholder="Search by Order ID or Customer..."
             onChange={(e) => onSearch(e.target.value)}
-            className="w-full rounded-xl border-2 border-kk-line bg-kk-card py-3 pl-12 pr-4 font-inter text-sm text-kk-ink transition-colors focus:border-kk-red focus:outline-none focus:ring-2 focus:ring-kk-red-ink/20"
+            className="w-full rounded-xl border-2 border-kk-line bg-kk-card py-3 pl-12 pr-4 font-inter text-base text-kk-ink lg:text-sm transition-colors focus:border-kk-red focus:outline-none focus:ring-2 focus:ring-kk-red-ink/20"
           />
         </div>
       </div>

@@ -87,7 +87,7 @@ export function HistoryMobile({
           value={searchQuery}
           placeholder="Search orders..."
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-xl border border-kk-line bg-kk-card py-3 pl-12 pr-4 text-sm text-kk-ink transition-colors focus:border-kk-red focus:outline-none focus:ring-2 focus:ring-kk-red-ink/20"
+          className="w-full rounded-xl border border-kk-line bg-kk-card py-3 pl-12 pr-4 text-base text-kk-ink lg:text-sm transition-colors focus:border-kk-red focus:outline-none focus:ring-2 focus:ring-kk-red-ink/20"
         />
       </div>
 

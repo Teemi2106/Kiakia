@@ -7,6 +7,7 @@ import type { MenuCategory, MenuItem } from "./types";
 interface MenuSectionProps {
   category: MenuCategory;
   onAddItem: (item: MenuItem) => void;
+  onOpenItem: (item: MenuItem) => void;
   onDecrementItem: (item: MenuItem) => void;
   /** menu_item_id -> quantity of its no-option cart line. */
   qtyByItemId: Readonly<Record<string, number>>;
@@ -15,6 +16,7 @@ interface MenuSectionProps {
 export function MenuSection({
   category,
   onAddItem,
+  onOpenItem,
   onDecrementItem,
   qtyByItemId,
 }: MenuSectionProps) {
@@ -37,6 +39,7 @@ export function MenuSection({
             key={item.id}
             item={item}
             onAdd={onAddItem}
+            onOpen={onOpenItem}
             onDecrement={onDecrementItem}
             variant="desktop"
             qtyInCart={qtyByItemId[item.id] ?? 0}

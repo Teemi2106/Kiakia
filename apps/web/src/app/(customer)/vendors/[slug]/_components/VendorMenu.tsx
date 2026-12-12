@@ -177,6 +177,7 @@ export function VendorMenu({
                       key={category.id}
                       category={category}
                       onAddItem={handleAddClick}
+                      onOpenItem={setActiveItem}
                       onDecrementItem={handleDecrementClick}
                       qtyByItemId={qtyByItemId}
                     />

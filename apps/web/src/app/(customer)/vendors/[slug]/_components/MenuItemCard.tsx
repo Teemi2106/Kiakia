@@ -10,6 +10,7 @@ import type { MenuItem } from "./types";
 interface MenuItemCardProps {
   item: MenuItem;
   onAdd: (item: MenuItem) => void;
+  onOpen: (item: MenuItem) => void;
   onDecrement?: (item: MenuItem) => void;
   variant?: "desktop" | "mobile";
   /** Current quantity of this exact (no-option) item already in the open
@@ -23,6 +24,7 @@ interface MenuItemCardProps {
 export function MenuItemCard({
   item,
   onAdd,
+  onOpen,
   onDecrement,
   variant = "desktop",
   qtyInCart = 0,
@@ -34,11 +36,17 @@ export function MenuItemCard({
   return (
     <div
       className={cn(
-        "group flex gap-4 rounded-2xl border border-kk-line bg-kk-card shadow-sm transition-shadow",
+        "group relative flex gap-4 rounded-2xl border border-kk-line bg-kk-card shadow-sm transition-shadow",
         isDesktop ? "p-4" : "p-3",
         isSoldOut ? "opacity-70" : "hover:shadow-md",
       )}
     >
+      <button
+        type="button"
+        onClick={() => onOpen(item)}
+        aria-label={`View ${item.name} details`}
+        className="absolute inset-0 z-[1] rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kk-red"
+      />
       {/* Image */}
       <div
         className={cn(
@@ -90,7 +98,7 @@ export function MenuItemCard({
           </span>
 
           {showStepper ? (
-            <div className="flex items-center gap-2">
+            <div className="relative z-10 flex items-center gap-2">
               <button
                 onClick={() => onDecrement?.(item)}
                 aria-label={`Remove one ${item.name}`}
@@ -114,7 +122,7 @@ export function MenuItemCard({
               onClick={() => onAdd(item)}
               disabled={isSoldOut}
               className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+                "relative z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
                 isSoldOut
                   ? "cursor-not-allowed bg-kk-hair opacity-60"
                   : "bg-[rgba(218,53,41,0.1)] hover:bg-[rgba(218,53,41,0.2)]",
