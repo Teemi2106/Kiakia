@@ -1666,6 +1666,8 @@ export interface Database {
       };
     };
     Functions: {
+      submit_customer_suggestion: { Args: { p_message: string }; Returns: undefined };
+      list_customer_suggestions: { Args: Record<PropertyKey, never>; Returns: { id: string; customer_id: string; message: string; created_at: string }[] };
       transition_order: {
         Args: {
           p_order_id: string;

@@ -130,7 +130,7 @@ export default async function SimulatedSettlementsPage({ searchParams }: { searc
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-lg font-semibold">Settlement runs</h2><SettlementExportForm from={fromFilter} to={toFilter} status={statusFilter} ownerType={ownerTypeFilter} /></div>
         <form method="get" className="grid gap-2 rounded-xl border border-border bg-surface-raised p-3 sm:grid-cols-2 lg:grid-cols-6">
-          <label className="grid gap-1 text-xs">Search vendor, rider, ID or order<input type="search" name="q" defaultValue={search} className="rounded border border-border px-2 py-2" /></label>
+          <label className="grid gap-1 text-xs">Search vendor, rider, ID or order<input type="search" name="q" defaultValue={search} className="rounded border border-border px-2 py-2 text-base lg:text-xs" /></label>
           <label className="grid gap-1 text-xs">Beneficiary<select name="ownerType" defaultValue={ownerTypeFilter} className="rounded border border-border px-2 py-2"><option value="">All</option><option value="vendor">Vendor</option><option value="rider">Rider</option></select></label>
           <label className="grid gap-1 text-xs">Status<select name="status" defaultValue={statusFilter} className="rounded border border-border px-2 py-2"><option value="">All</option>{["scheduled", "processing", "succeeded", "failed", "reversed", "under_review"].map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select></label>
           <label className="grid gap-1 text-xs">From date<input type="date" name="from" defaultValue={fromFilter} className="rounded border border-border px-2 py-2" /></label>

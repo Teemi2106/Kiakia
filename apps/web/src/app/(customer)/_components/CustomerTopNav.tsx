@@ -391,8 +391,8 @@ function SearchField({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         className={cn(
-          "w-full rounded-2xl border border-kk-line/70 bg-kk-card font-inter text-sm text-kk-ink placeholder:text-kk-cocoa/60 transition-[height,padding,border-radius,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-kk-red focus:outline-none focus:ring-2 focus:ring-kk-red/20 motion-reduce:transition-none",
-          compact ? "h-9 rounded-xl pl-9 pr-2 text-xs" : "h-11 pl-11 pr-3 lg:h-10",
+          "w-full rounded-2xl border border-kk-line/70 bg-kk-card font-inter text-base text-kk-ink lg:text-sm placeholder:text-kk-cocoa/60 transition-[height,padding,border-radius,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus:border-kk-red focus:outline-none focus:ring-2 focus:ring-kk-red/20 motion-reduce:transition-none",
+          compact ? "h-9 rounded-xl pl-9 pr-2 lg:text-xs" : "h-11 pl-11 pr-3 lg:h-10",
         )}
         aria-label={placeholder}
       />

@@ -80,7 +80,7 @@ export function AccountPicker({ id, name }: AccountPickerProps) {
         onChange={(event) => onType(event.target.value)}
         autoComplete="off"
         placeholder="Search by name or phone number"
-        className="w-full"
+        className="w-full text-base lg:text-sm"
       />
       {failed && <p className="mt-1 text-xs text-danger">Search failed. Try again.</p>}
       {results && (

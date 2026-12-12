@@ -25,7 +25,7 @@ export function MenuFilters({
           type="text"
           placeholder="Search menu items..."
           onChange={(e) => onSearch(e.target.value)}
-          className="w-full rounded-xl bg-kk-fill pl-10 pr-4 py-3 text-sm text-kk-ink placeholder:text-kk-cocoa focus:outline-none focus:ring-2 focus:ring-kk-red-ink/20"
+          className="w-full rounded-xl bg-kk-fill pl-10 pr-4 py-3 text-base text-kk-ink lg:text-sm placeholder:text-kk-cocoa focus:outline-none focus:ring-2 focus:ring-kk-red-ink/20"
         />
       </div>
 

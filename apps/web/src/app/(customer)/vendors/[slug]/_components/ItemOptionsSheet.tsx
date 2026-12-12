@@ -4,7 +4,7 @@ import { formatNaira, koboOf } from "@kiakia/domain";
 import { Button, cn } from "@kiakia/ui";
 import { Minus, Plus, UtensilsCrossed, X } from "lucide-react";
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MenuItem } from "./types";
 
 export function ItemOptionsSheet({
@@ -19,6 +19,14 @@ export function ItemOptionsSheet({
     qty: number,
   ) => void | Promise<void>;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [qty, setQty] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -84,21 +92,21 @@ export function ItemOptionsSheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="meal-details-title"
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      className="fixed inset-x-0 bottom-0 m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-[28px] bg-kk-card p-0 text-kk-ink shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:max-h-[88dvh] sm:max-w-lg sm:rounded-[28px]"
     >
-      <div
-        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-kk-card sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="relative h-48 w-full shrink-0 overflow-hidden bg-kk-fill">
+      <div className="max-h-[92dvh] overflow-y-auto sm:max-h-[88dvh]">
+        <div className="relative h-56 w-full shrink-0 overflow-hidden bg-kk-fill sm:h-64">
           {item.imageUrl ? (
             <Image
               src={item.imageUrl}
               alt={item.name}
               fill
-              sizes="448px"
+              sizes="(max-width: 640px) 100vw, 512px"
               className="object-cover"
             />
           ) : (
@@ -109,24 +117,24 @@ export function ItemOptionsSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="absolute right-3 top-3 rounded-full bg-kk-card/90 p-1.5 text-kk-ink shadow-sm transition-colors hover:bg-kk-card"
+            aria-label="Close meal details"
+            className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full bg-kk-card/90 text-kk-ink shadow-sm backdrop-blur-md transition-colors hover:bg-kk-card"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="px-6 pb-6 pt-5 sm:px-7">
           <div>
-            <h2 className="font-sora text-lg font-semibold text-kk-ink">
+            <h2 id="meal-details-title" className="font-sora text-2xl font-semibold tracking-tight text-kk-ink">
               {item.name}
             </h2>
             {item.description && (
-              <p className="mt-1 text-sm text-kk-cocoa">
+              <p className="mt-2 text-sm leading-relaxed text-kk-cocoa">
                 {item.description}
               </p>
             )}
-            <p className="mt-2 font-inter text-sm font-bold text-kk-red-ink">
+            <p className="mt-3 font-inter text-lg font-semibold text-kk-red-ink">
               {formatNaira(koboOf(item.priceKobo))}
             </p>
           </div>
@@ -181,7 +189,7 @@ export function ItemOptionsSheet({
             </fieldset>
           ))}
 
-          <div className="mt-6 flex items-center justify-between border-t border-kk-hair pt-4">
+          <div className="mt-6 flex items-center justify-between border-t border-kk-hair pt-5">
             <span className="font-inter text-sm font-semibold text-kk-ink">
               Quantity
             </span>
@@ -191,7 +199,7 @@ export function ItemOptionsSheet({
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 disabled={qty <= 1}
                 aria-label="Decrease quantity"
-                className="flex size-8 items-center justify-center rounded-full border border-kk-line text-kk-ink transition-colors hover:bg-kk-fill disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex size-10 items-center justify-center rounded-full border border-kk-line text-kk-ink transition-colors hover:bg-kk-fill disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Minus className="size-4" />
               </button>
@@ -202,7 +210,7 @@ export function ItemOptionsSheet({
                 type="button"
                 onClick={() => setQty((q) => q + 1)}
                 aria-label="Increase quantity"
-                className="flex size-8 items-center justify-center rounded-full border border-kk-line text-kk-ink transition-colors hover:bg-kk-fill"
+                className="flex size-10 items-center justify-center rounded-full border border-kk-line text-kk-ink transition-colors hover:bg-kk-fill"
               >
                 <Plus className="size-4" />
               </button>
@@ -210,17 +218,19 @@ export function ItemOptionsSheet({
           </div>
 
           <Button
-            className="mt-5 w-full bg-kk-red hover:bg-kk-red-hover"
-            disabled={Boolean(missingRequiredGroup)}
+            className="mt-5 h-12 w-full rounded-xl bg-kk-red text-base hover:bg-kk-red-hover"
+            disabled={!item.isAvailable || Boolean(missingRequiredGroup)}
             loading={submitting}
             onClick={handleConfirm}
           >
-            {submitting
+            {!item.isAvailable
+              ? "Sold out"
+              : submitting
               ? "Adding..."
               : `Add to cart · ${formatNaira(koboOf(totalKobo))}`}
           </Button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -84,7 +84,7 @@ export function StateSelect({ id, name, value, onChange, className }: StateSelec
           setActive(0);
         }}
         onKeyDown={onKeyDown}
-        className="w-full pr-9"
+        className="w-full pr-9 text-base lg:text-sm"
       />
       <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
       {open && (

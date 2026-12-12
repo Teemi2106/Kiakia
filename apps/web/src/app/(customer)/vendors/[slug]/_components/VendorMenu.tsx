@@ -194,6 +194,7 @@ export function VendorMenu({
                       <MenuSection
                         category={category}
                         onAddItem={handleAddClick}
+                        onOpenItem={setActiveItem}
                         onDecrementItem={handleDecrementClick}
                         qtyByItemId={qtyByItemId}
                       />
