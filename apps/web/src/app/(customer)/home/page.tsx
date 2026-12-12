@@ -18,7 +18,6 @@ import { CravingBlocks } from "./_components/CravingBlocks";
 import { FeaturedCarousel, type FeaturedVendor } from "./_components/FeaturedCarousel";
 import { FilterChips, type HomeSearchParams } from "./_components/FilterChips";
 import { HomeGreeting } from "./_components/HomeGreeting";
-import { SuggestionBox } from "./_components/SuggestionBox";
 import { RecommendedSection } from "./_components/RecommendedSection";
 import { SectionHeading } from "./_components/SectionHeading";
 import { VendorCard, type VendorCardVendor } from "./_components/VendorCard";
@@ -687,7 +686,6 @@ function HomeShell({
       <div id="vendor-results" className="mt-6 scroll-mt-40 sm:mt-10 lg:scroll-mt-24">
         {children}
       </div>
-      <SuggestionBox signedIn={Boolean(customerId)} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { MobileSettings } from "./_components/MobileSettings";
 import { MobileHelp } from "./_components/MobileHelp";
 import { MobileLegal } from "./_components/MobileLegal";
 import { SignOutButton } from "./_components/SignOutButton";
+import { SuggestionBox } from "./_components/SuggestionBox";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -43,8 +44,9 @@ export default async function ProfilePage({
   const showSettings = !query || matches("settings", "address", "delivery", "location", "notification", "theme", "password", "preferences");
   const showSupport = !query || matches("help", "support", "faq", "contact", "question", "order", "payment", "delivery issue");
   const showLegal = !query || matches("legal", "privacy", "terms", "policy");
+  const showSuggestion = !query || matches("suggestion", "feedback", "idea");
   const showSignOut = !query || matches("sign out", "logout", "log out", "account");
-  const hasResults = showAccount || showSettings || showSupport || showLegal || showSignOut;
+  const hasResults = showAccount || showSettings || showSupport || showLegal || showSignOut || showSuggestion;
 
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-30 sm:px-6 sm:py-18">
@@ -102,6 +104,7 @@ export default async function ProfilePage({
           No profile sections match “{query}”.
         </div>
       )}
+      {showSuggestion && <SuggestionBox signedIn />}
     </div>
   );
 }
