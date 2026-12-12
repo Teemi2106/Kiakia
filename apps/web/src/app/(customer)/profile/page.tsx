@@ -10,6 +10,7 @@ import { MobileSettings } from "./_components/MobileSettings";
 import { MobileHelp } from "./_components/MobileHelp";
 import { MobileLegal } from "./_components/MobileLegal";
 import { SignOutButton } from "./_components/SignOutButton";
+import { SuggestionBox } from "./_components/SuggestionBox";
 import { ProfileWalletCard } from "./_components/ProfileWalletCard";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -96,6 +97,7 @@ export default async function ProfilePage({
       "cashback",
       "funding",
     );
+  const showSuggestion = !query || matches("suggestion", "feedback", "idea");
   const showSignOut =
     !query || matches("sign out", "logout", "log out", "account");
   const hasResults =
@@ -104,7 +106,8 @@ export default async function ProfilePage({
     showSettings ||
     showSupport ||
     showLegal ||
-    showSignOut;
+    showSignOut ||
+    showSuggestion;
 
   return (
     <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-30 sm:px-6 sm:py-18">
@@ -186,6 +189,7 @@ export default async function ProfilePage({
           No profile sections match “{query}”.
         </div>
       )}
+      {showSuggestion && <SuggestionBox signedIn />}
     </div>
   );
 }

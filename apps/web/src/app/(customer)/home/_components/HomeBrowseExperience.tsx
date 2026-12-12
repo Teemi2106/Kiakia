@@ -11,9 +11,6 @@ import { CravingBlocks } from "./CravingBlocks";
 import { FeaturedCarousel, type FeaturedVendor } from "./FeaturedCarousel";
 import { FilterChips } from "./FilterChips";
 import { HomeBrowseLink } from "./HomeBrowseLink";
-import { SuggestionBox } from "./SuggestionBox";
-import { useCustomerStore } from "@/lib/customer/CustomerStoreProvider";
-import { selectIsGuest } from "@/lib/customer/store";
 import { HomeVendorPrefetcher } from "./HomeVendorPrefetcher";
 import { SectionHeading } from "./SectionHeading";
 import { VendorCard, type VendorCardVendor } from "./VendorCard";
@@ -38,7 +35,6 @@ interface HomeBrowseExperienceProps {
 }
 
 export function HomeBrowseExperience({ initialState, initialCoords, personalContent }: HomeBrowseExperienceProps) {
-  const isGuest = useCustomerStore(selectIsGuest);
   const searchParams = useSearchParams();
   const query = searchParams.get("q")?.trim() ?? "";
   const category = searchParams.get("category") ?? "";
@@ -190,7 +186,6 @@ export function HomeBrowseExperience({ initialState, initialCoords, personalCont
             </div>
           </ReactRenderProfiler>
         </div>
-        <SuggestionBox signedIn={!isGuest} />
         {query && settledQuery && <TrackEvent eventType="search" searchQuery={settledQuery.slice(0, 80)} />}
       </div>
     </ReactRenderProfiler>
