@@ -58,7 +58,7 @@ const sections: LegalSection[] = [
     body: (
       <ul>
         <li>To create and secure your account, including verifying your email with a one-time code.</li>
-        <li>To process orders, take payment, hold it in escrow and pay out vendors and riders.</li>
+        <li>To process orders, take payment, process it and pay out vendors and riders.</li>
         <li>To match orders with nearby riders and let you and the rider reach each other about a delivery.</li>
         <li>To send order updates and service messages by email, in-app and push notification.</li>
         <li>To send the launch announcement and relevant pre-launch updates if you choose to join the KiaKia launch list.</li>

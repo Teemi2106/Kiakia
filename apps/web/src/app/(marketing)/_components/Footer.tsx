@@ -66,6 +66,9 @@ export function Footer({ prelaunch = false }: { prelaunch?: boolean }) {
                 : "Hot food and everyday goods from the kitchens and shops around your street, at your door, fast fast."}
             </p>
             <div className="mt-6 flex flex-col gap-2.5 font-inter text-[13px] text-white/45">
+              <p>KiaKia is owned and operated by KIAKIA LIMITED.</p>
+              <a href="mailto:support@kiakia.ng" className="hover:text-white">support@kiakia.ng</a>
+              <a href="tel:+2349038092912" className="hover:text-white">0903 809 2912</a>
               <span className="inline-flex items-center gap-2">
                 <Zap className="size-4 text-kk-red" />
                 KiaKia means fast fast

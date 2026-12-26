@@ -73,10 +73,7 @@ const sections: LegalSection[] = [
           not see or store your full card details.
         </p>
         <p>
-          <strong>Escrow.</strong> When you pay, the money is held securely and is not released to anyone until your
-          order is delivered. Delivery is confirmed when you give the rider the delivery code shown in your order. On
-          confirmation, the payment is divided between the vendor, the rider (who receives the delivery fee) and
-          KiaKia (which keeps its commission and fees).
+          Payments are processed by Monnify. Vendors and riders are paid after delivery is confirmed with your delivery code.
         </p>
         <p>
           <strong>Wallet.</strong> You can add money through Monnify, and some refunds are returned to your KiaKia

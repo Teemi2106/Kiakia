@@ -14,7 +14,7 @@ import { Footer } from "./Footer";
  */
 export const LEGAL = {
   /** Registered business name, exactly as on the CAC certificate. */
-  entity: "KiaKia",
+  entity: "KIAKIA LIMITED",
   /** Registered office address. */
   address: "[Registered office address]",
   /** Monitored inbox for support, privacy requests and legal notices. */
