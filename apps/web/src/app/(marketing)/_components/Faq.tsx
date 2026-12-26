@@ -26,7 +26,7 @@ const QUESTIONS = [
   },
   {
     q: "Is my money safe?",
-    a: "Yes. It leaves your account at checkout and stops with us, not with the vendor, and it is not ours to spend. It is only paid out once the food is in your hand, so if an order never arrives there is nothing to chase and no refund queue to join.",
+    a: "Payments are processed by Monnify. Vendors and riders are paid after delivery is confirmed with your delivery code.",
   },
 ] as const;
 

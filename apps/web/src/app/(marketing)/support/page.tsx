@@ -9,10 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/support" },
 };
 
-// PLACEHOLDER — not a real support line yet, just wired to unblock the
-// "Live chat" link. Swap for KiaKia's actual WhatsApp Business number
-// before launch.
-const WHATSAPP_SUPPORT_NUMBER = "2340000000000";
+const WHATSAPP_SUPPORT_NUMBER = "2349038092912";
 const WHATSAPP_SUPPORT_URL = `https://wa.me/${WHATSAPP_SUPPORT_NUMBER}`;
 
 export default async function SupportPage() {
