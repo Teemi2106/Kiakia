@@ -96,7 +96,7 @@ export default async function SimulatedSettlementsPage({ searchParams }: { searc
         <Metric title="Processed all time" value={formatNaira(koboOf(money.processedKobo))} note="Customer funds processed, not profit" />
         <Metric title="Delivered gross sales" value={formatNaira(koboOf(money.deliveredGmvKobo))} note={`${money.deliveredOrders} delivered orders; GMV, not platform revenue`} />
         <Metric title="Platform earnings" value={formatNaira(koboOf(money.platformEarningsKobo))} note="Ledger-derived, not gross sales" />
-        <Metric title="Pending in escrow" value={formatNaira(koboOf(money.heldInEscrowKobo))} note="Funds held for open orders" />
+        <Metric title="Pending for open orders" value={formatNaira(koboOf(money.heldInEscrowKobo))} note="Funds held for open orders" />
         <Metric title="Owed to vendors" value={formatNaira(koboOf(money.owedToVendorsKobo))} note="Current vendor available balances" />
         <Metric title="Owed to riders" value={formatNaira(koboOf(money.owedToRidersKobo))} note="Current rider available balances" />
         <Metric title="Simulated success / failure" value={`${countStatus("succeeded")} / ${countStatus("failed")}`} note={`${countStatus("reversed")} reversed · ${countStatus("under_review")} need review`} />
@@ -118,7 +118,7 @@ export default async function SimulatedSettlementsPage({ searchParams }: { searc
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3"><h2 className="text-lg font-semibold">Preview cadence</h2><SettlementPolicyForm policy={policy} /></div>
-        <div className="space-y-3"><h2 className="text-lg font-semibold">Create a preview</h2><p className="text-sm text-ink-muted">The preview allocates existing escrow-release ledger credits once. It does not change those credits or the available balance.</p><SettlementPreviewForm /></div>
+        <div className="space-y-3"><h2 className="text-lg font-semibold">Create a preview</h2><p className="text-sm text-ink-muted">The preview allocates existing delivery-confirmed ledger credits once. It does not change those credits or the available balance.</p><SettlementPreviewForm /></div>
       </section>
 
       <section className="rounded-xl border border-border bg-surface-raised p-4">
