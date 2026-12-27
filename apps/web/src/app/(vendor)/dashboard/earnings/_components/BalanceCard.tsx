@@ -36,7 +36,7 @@ export function BalanceCard({ availableKobo, pendingKobo }: BalanceCardProps) {
         <div className="absolute -right-16 -bottom-16 h-64 w-64 rounded-full bg-white/10 blur-3xl pointer-events-none" />
       </div>
 
-      {/* Escrow Card */}
+      {/* Pending settlements */}
       <div className="flex flex-col justify-between rounded-3xl border border-kk-line bg-kk-card p-6 shadow-sm transition-all hover:shadow-md">
         <div>
           <div className="mb-4 flex items-center justify-between">
@@ -44,7 +44,7 @@ export function BalanceCard({ availableKobo, pendingKobo }: BalanceCardProps) {
               <Lock className="size-5 text-kk-orange-ink" />
             </div>
             <span className="rounded bg-kk-fill px-2 py-1 text-xs font-medium text-kk-cocoa">
-              Escrow
+              Pending
             </span>
           </div>
           <p className="mb-1 text-sm font-medium text-kk-cocoa">
