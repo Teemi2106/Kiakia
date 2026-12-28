@@ -2,55 +2,26 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState } from "react";
 import { subscribeToLaunchAction, type LaunchSignupState } from "@/app/actions/launch";
-import { countdownUntil, type CountdownParts } from "@/lib/launch/countdown";
 import { LAUNCH_TICKET_REFERENCE } from "@/lib/launch/config";
 
 const EMPTY_STATE: LaunchSignupState = {};
-const COUNTDOWN_PARTS: readonly { key: keyof CountdownParts; label: string }[] = [
-  { key: "days", label: "days" },
-  { key: "hours", label: "hours" },
-  { key: "minutes", label: "mins" },
-  { key: "seconds", label: "secs" },
-];
-
-export function LaunchCountdown({ launchAt, launchDate, initialCountdown }: {
-  launchAt: string;
-  launchDate: string;
-  initialCountdown: CountdownParts | null;
-}) {
-  const [countdown, setCountdown] = useState(initialCountdown);
-
-  useEffect(() => {
-    const update = () => {
-      const next = countdownUntil(Date.parse(launchAt), Date.now());
-      setCountdown(next);
-      return next !== null;
-    };
-
-    if (!update()) return;
-    const timer = window.setInterval(() => {
-      if (!update()) window.clearInterval(timer);
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [launchAt]);
-
+export function LaunchCountdown() {
   return (
     <section id="ticket" className="kk-launch-countdown-section" aria-labelledby="launch-countdown-title">
       <div className="kk-launch-countdown-inner">
         <div className="kk-launch-countdown-copy">
           <span className="kk-prelaunch-eyebrow">The first serving is on the way</span>
-          <h2 id="launch-countdown-title">The KiaKia kitchen opens soon.</h2>
-          <p>We&apos;re getting the kitchens ready. KiaKia opens on <strong>{launchDate} WAT</strong>.</p>
+          <h2 id="launch-countdown-title">KiaKia is coming soon.</h2>
+          <p>KiaKia is coming soon. Sign up to be the first to know when we launch.</p>
           <Link href="#notify" className="kk-launch-alert-link">
             Get a launch reminder <span aria-hidden="true">&#8594;</span>
           </Link>
         </div>
 
         <div className="kk-ticket-wrap">
-          <div className="kk-ticket" aria-label={`KiaKia launch countdown, ${countdown ? "counting down" : "launch time reached"}`}>
+          <div className="kk-ticket" aria-label="KiaKia is coming soon">
             <Image
               src="/assets/kitchen-ticket-premium.png"
               alt=""
@@ -65,24 +36,11 @@ export function LaunchCountdown({ launchAt, launchDate, initialCountdown }: {
                 <span className="kk-ticket-dot" aria-hidden="true" />
               </div>
               <div className="kk-ticket-rule" />
-              <p className="kk-ticket-kicker">Kitchen status</p>
-              <p className="kk-ticket-status">{countdown ? "Preparing to open" : "The kitchen is open"}</p>
+              <p className="kk-ticket-kicker">Launch status</p>
+              <p className="kk-ticket-status">KiaKia is coming soon</p>
               <p className="kk-ticket-message">Your first bite is getting closer.</p>
 
-              {countdown ? (
-                <div className="kk-countdown" role="timer" aria-label="Time remaining until launch">
-                  {COUNTDOWN_PARTS.map(({ key, label }) => (
-                    <div className="kk-countdown-unit" key={key}>
-                      <span className="kk-countdown-number" key={key + "-" + countdown[key]}>{String(countdown[key]).padStart(2, "0")}</span>
-                      <span className="kk-countdown-label">{label}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <Link className="kk-ticket-open-link" href="/home">Explore KiaKia <span aria-hidden="true">&#8599;</span></Link>
-              )}
-
-              <p className="kk-ticket-launch-date">{launchDate} WAT</p>
+              <p className="kk-ticket-launch-date">Coming soon</p>
               <div className="kk-ticket-footer">
                 <span>{LAUNCH_TICKET_REFERENCE}</span>
                 <span>Good things take a little prep.</span>

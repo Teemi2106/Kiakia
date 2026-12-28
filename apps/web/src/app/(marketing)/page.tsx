@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { getMarketingAccount } from "@/lib/auth/marketing-account";
-import { countdownUntil } from "@/lib/launch/countdown";
-import { LAUNCH_AT_ISO, formatLaunchDate } from "@/lib/launch/config";
 import { Assurance } from "./_components/Assurance";
 import { Cravings } from "./_components/Cravings";
 import { Faq } from "./_components/Faq";
@@ -29,17 +27,12 @@ export const metadata: Metadata = {
 
 export default async function MarketingHome() {
   const account = await getMarketingAccount();
-  const now = Date.now();
 
   return (
     <main className="flex min-h-screen flex-col bg-kk-cream">
       <Header account={account} prelaunch />
       <Hero />
-      <LaunchCountdown
-        launchAt={LAUNCH_AT_ISO}
-        launchDate={formatLaunchDate()}
-        initialCountdown={countdownUntil(Date.parse(LAUNCH_AT_ISO), now)}
-      />
+      <LaunchCountdown />
       <Marquee />
       <Cravings />
       <HowItWorks />
