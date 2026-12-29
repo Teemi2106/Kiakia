@@ -1,223 +1,79 @@
 {
-  "subtitle": "Website and Mobile Application Terms",
+  "subtitle": "KiaKia Limited · Policy for the website and application",
   "sections": [
     {
       "number": 1,
-      "title": "WHO WE ARE AND WHAT KIAKIA DOES",
+      "title": "Scope and definitions",
       "paragraphs": [
-        "KiaKia Limited (\"KiaKia\", \"we\", \"our\" or \"us\") is a company incorporated under the laws of the Federal Republic of Nigeria and operates an online marketplace through its website and mobile application (collectively referred to as the \"Platform\").",
-        "KiaKia connects customers with independent vendors, including restaurants, kitchens, shops and other merchants, and independent delivery riders who facilitate the delivery of orders.",
-        "KiaKia operates as a technology-enabled marketplace and intermediary platform through which customers can discover vendors, place orders and arrange deliveries.",
-        "Food and other goods displayed on the Platform are prepared, supplied or sold by the relevant independent vendors and not by KiaKia, except where expressly stated otherwise. Delivery services are undertaken by independent riders.",
-        "These Terms govern the relationship between KiaKia and persons who access or use the Platform, including customers, vendors and delivery riders."
+        "These Terms govern use of the Kiakia website and application operated by KiaKia Limited. A customer places an order; a vendor prepares food; a rider delivers it; and the platform connects and supports these participants. Contact KiaKia Limited at support@kiakia.ng or 0903 809 2912."
       ]
     },
     {
       "number": 2,
-      "title": "ACCEPTANCE OF THESE TERMS",
+      "title": "Eligibility and accounts",
       "paragraphs": [
-        "By creating an account, placing an order, registering as a vendor or rider, or otherwise accessing or using the Platform, you agree to be bound by these Terms and our Privacy Policy.",
-        "If you do not agree with these Terms, you must discontinue your use of the Platform.",
-        "You must be at least eighteen (18) years old to independently create and operate an account. Any permitted use by a person below eighteen (18) years shall require the involvement and authorisation of a parent or legal guardian, subject to applicable law.",
-        "By using the Platform, you confirm that the information you provide is accurate and that you have the legal capacity or appropriate authorisation to enter into the relevant arrangements."
+        "You must have legal capacity to enter an agreement or have appropriate parent or guardian authority. Provide accurate information, keep it current, protect account credentials and notify Kiakia of suspected unauthorised use. You are responsible for activity you authorise."
       ]
     },
     {
       "number": 3,
-      "title": "YOUR ACCOUNT",
+      "title": "Marketplace and responsibilities",
       "paragraphs": [
-        "To access certain features of the Platform, you may be required to create a user account.",
-        "You agree to:\na. Provide accurate, complete and current information during registration;\nb. Maintain the accuracy of your account information;\nc. Verify your email address or telephone number where verification is required;\nd. Keep your password, verification codes and login credentials confidential;\ne. Notify KiaKia promptly if you suspect unauthorised access to your account; and\nf. Refrain from sharing, transferring or misusing your account.",
-        "You are responsible for activities carried out through your account, except where unauthorised activity arises from circumstances for which KiaKia is legally responsible.",
-        "KiaKia reserves the right to suspend, restrict or terminate an account where there are reasonable grounds to suspect fraud, unlawful activity, security risks or material violations of these Terms.",
-        "Where reasonably practicable, KiaKia shall notify the affected user of the reason for such action and provide an opportunity to resolve the issue or challenge the decision, except where immediate action is necessary for security, legal or operational reasons."
+        "Kiakia facilitates discovery, ordering, payment and delivery. Vendors are responsible for accurate listings, prices and availability, food preparation, hygiene, safety and compliance with applicable law. Customers must provide accurate order and delivery information, disclose relevant requirements and be available for delivery. Riders must handle orders with reasonable care and comply with applicable rules."
       ]
     },
     {
       "number": 4,
-      "title": "HOW ORDERS WORK",
+      "title": "Ordering, acceptance and pricing",
       "paragraphs": [
-        "The Platform allows customers to browse available vendors, view listed products and services, add items to a shopping cart and submit orders.",
-        "When you place an order:\na. You select the relevant vendor and products;\nb. You provide the necessary delivery information;\nc. You review the order summary and applicable charges;\nd. You select an available payment method; and\ne. You submit the order for processing.",
-        "Submission of an order constitutes an offer to purchase the selected goods or services on the displayed terms.",
-        "An order shall be treated as accepted when the relevant vendor or the Platform, as applicable, confirms acceptance through the Platform.",
-        "KiaKia may facilitate communication and transaction processing between customers and vendors but does not independently guarantee the availability of every product listed by a vendor.",
-        "Customers should review order details, quantities, prices and delivery information before confirming an order."
+        "An order request is subject to vendor acceptance and availability. Kiakia or the vendor may be unable to fulfil an order; we will communicate cancellation where practicable. Review the items, prices and applicable delivery, platform and other disclosed charges before payment."
       ]
     },
     {
       "number": 5,
-      "title": "VENDORS AND RESPONSIBILITY FOR GOODS",
+      "title": "Payments and settlement",
       "paragraphs": [
-        "Vendors using the Platform are independent businesses responsible for the goods and services they advertise and supply.",
-        "Each vendor is responsible for:\na. Ensuring that products and services listed on the Platform are accurately described;\nb. Providing accurate pricing and availability information;\nc. Preparing and supplying goods in accordance with applicable food safety, hygiene and other regulatory standards;\nd. Ensuring that goods supplied are reasonably fit for their intended purpose and comply with applicable quality requirements;\ne. Disclosing relevant product information, including allergen information where applicable and available;\nf. Processing accepted orders within reasonable timeframes;\ng. Complying with applicable consumer protection and business regulations; and\nh. Addressing complaints relating to the quality, condition or description of goods supplied.",
-        "Vendors shall not upload misleading descriptions, unlawful products, counterfeit goods or any other prohibited material.",
-        "KiaKia reserves the right to remove listings, restrict vendor access or suspend vendor accounts where a vendor breaches these Terms or applicable law."
+        "Kiakia intends for a designated third-party payment service provider to allocate vendor proceeds and Kiakia's platform commission through a payment split. Under this intended settlement model, vendor settlement is independent of delivery confirmation. Riders are engaged directly by Kiakia and compensated separately.",
+        "Payments are processed through a designated third-party payment service provider under its applicable terms. Available payment methods are presented during checkout."
       ]
     },
     {
       "number": 6,
-      "title": "DELIVERY SERVICES",
+      "title": "Delivery and confirmation",
       "paragraphs": [
-        "Delivery services facilitated through KiaKia are undertaken by independent delivery riders.",
-        "Customers are responsible for providing accurate delivery addresses and reachable contact information.",
-        "Delivery times displayed on the Platform are estimates and may be affected by traffic, weather, vendor preparation time, rider availability, operational conditions and other circumstances beyond reasonable control.",
-        "Delivery riders are expected to:\na. Exercise reasonable care while handling orders;\nb. Deliver orders to the designated address;\nc. Maintain appropriate communication with customers where necessary;\nd. Comply with applicable road safety and traffic regulations; and\ne. Refrain from conduct that may endanger customers, vendors or members of the public.",
-        "KiaKia may facilitate the assignment of riders, delivery updates and communication relating to orders.",
-        "The independent status of a rider does not exempt KiaKia from obligations or liabilities imposed on it by applicable law."
+        "At handover the customer provides the delivery confirmation code to the rider, who submits it through the application to verify delivery and close the order. The code verifies fulfilment. Under the intended settlement model, vendor settlement is independent of delivery confirmation. Do not share it before handover.",
+        "Delivery availability, fees and estimates depend on the order and location. See the Shipping and Delivery Policy for details. Estimates are not guarantees."
       ]
     },
     {
       "number": 7,
-      "title": "PRICING, PAYMENTS AND TRANSACTION CHARGES",
+      "title": "Cancellations, complaints and refunds",
       "paragraphs": [
-        "Prices displayed on the Platform shall be communicated to customers before an order is confirmed.",
-        "The total amount payable may include:\na. The price of the selected goods;\nb. Delivery charges;\nc. Applicable service or platform charges;\nd. Applicable taxes; and\ne. Any other charge clearly disclosed before payment.",
-        "KiaKia may facilitate payments through available payment channels, including authorised third-party payment service providers.",
-        "By submitting payment instructions, you authorise the relevant payment provider to process the transaction in accordance with its applicable terms.",
-        "KiaKia shall not knowingly impose undisclosed charges on customers.",
-        "Where a transaction fails, is duplicated or is incorrectly debited, the affected user may contact KiaKia through its support channels for investigation and appropriate resolution."
+        "Kiakia investigates complaints and determines refund eligibility. An approved refund is the full amount paid by the customer, including applicable delivery and platform fees. Kiakia funds and processes approved refunds. Approval and successful execution are separate events; payment providers may cause delays. A refund request does not automatically reverse vendor settlement. Kiakia may seek justified, documented recovery from a vendor only when the vendor is established to be responsible.",
+        "Customers may request cancellation and report delivery or food issues through Kiakia support. Eligibility depends on the circumstances, order progress and applicable law. See the Returns and Refund Policy for the investigation process."
       ]
     },
     {
       "number": 8,
-      "title": "",
-      "paragraphs": []
+      "title": "Acceptable use and intellectual property",
+      "paragraphs": [
+        "Do not commit fraud, misuse personal data, interfere with the platform or engage in the conduct described in the Acceptable Use Policy. Kiakia may take proportionate action under that policy.",
+        "The platform and its branding and content belong to Kiakia or its licensors. You may use them only as necessary to use the service or as otherwise authorised. Content you submit may be used as reasonably necessary to operate the service, subject to your rights and applicable law."
+      ]
     },
     {
       "number": 9,
-      "title": "CANCELLATIONS, REFUNDS AND COMPLAINTS",
+      "title": "Liability, suspension and termination",
       "paragraphs": [
-        "Customers may request cancellation of orders through the Platform or customer support channels.",
-        "The availability of cancellation may depend on the stage of order processing, vendor acceptance, preparation and dispatch.",
-        "Where an order has not been accepted or processed, cancellation and refund arrangements shall be handled in accordance with the applicable transaction circumstances.",
-        "Where goods are defective, damaged, materially different from their description, incomplete or not delivered, customers may submit a complaint for investigation and appropriate redress.",
-        "Refunds may be appropriate where:\na. An order is cancelled in circumstances entitling the customer to a refund;\nb. Payment is received for an order that cannot be fulfilled;\nc. A duplicate or erroneous payment is established;\nd. Goods supplied are defective or materially inconsistent with their description;\ne. A delivery fails in circumstances giving rise to a refund entitlement; or\nf. Applicable law otherwise requires a refund.",
-        "Refunds shall be processed through the original payment method or another appropriate payment channel, subject to applicable payment processing arrangements.",
-        "KiaKia shall not impose a blanket no-refund rule that overrides statutory consumer rights.",
-        "Customers are encouraged to provide order references, transaction details and supporting evidence when submitting complaints."
+        "Kiakia may restrict or terminate access for serious or repeated breaches, fraud, safety risks or legal requirements, with notice and a chance to respond where appropriate and practicable. You may stop using the service and contact us regarding your account. Accrued rights and obligations survive termination where applicable.",
+        "Nothing in these Terms excludes liability or consumer rights that cannot lawfully be excluded. Each party remains responsible for its own obligations under applicable law."
       ]
     },
     {
       "number": 10,
-      "title": "CUSTOMER OBLIGATIONS AND PROHIBITED CONDUCT",
+      "title": "Disputes and governing law",
       "paragraphs": [
-        "Users agree not to:\na. Use the Platform for unlawful purposes;\nb. Submit false, misleading or fraudulent information;\nc. Interfere with or attempt to compromise the security of the Platform;\nd. Access another person's account without authorisation;\ne. Use automated systems to interfere with the proper operation of the Platform;\nf. Harass, threaten or abuse customers, vendors, riders or KiaKia personnel;\ng. Engage in fraudulent payment or refund activities;\nh. Upload unlawful, defamatory, misleading or infringing content; or\ni. Engage in conduct that may damage KiaKia's reputation, operations or legitimate business interests.",
-        "KiaKia may investigate suspected violations and take appropriate action in accordance with these Terms and applicable law."
-      ]
-    },
-    {
-      "number": 11,
-      "title": "VENDOR AND RIDER REGISTRATION",
-      "paragraphs": [
-        "Persons seeking to operate as vendors or delivery riders may be required to complete a registration, verification or onboarding process.",
-        "KiaKia may request relevant identification, business registration, operational or payment information to assess eligibility and facilitate the provision of services.",
-        "Vendors and riders shall provide accurate information and maintain all permits, registrations, licences and approvals required by applicable law.",
-        "Registration on the Platform does not, by itself, create an employment relationship between KiaKia and an independent vendor or rider.",
-        "Separate vendor or rider agreements may contain additional obligations and operational requirements. Where such agreements are entered into, they shall be read together with these Terms to the extent applicable.",
-        "Nothing in this provision shall exclude any employment, agency or other legal relationship that arises under applicable law based on the actual circumstances of the relationship."
-      ]
-    },
-    {
-      "number": 12,
-      "title": "AVAILABILITY AND CHANGES TO THE SERVICE",
-      "paragraphs": [
-        "KiaKia aims to maintain the availability and functionality of the Platform but does not guarantee uninterrupted access.",
-        "The Platform may occasionally be unavailable due to:\na. Scheduled maintenance;\nb. Technical failures;\nc. Network interruptions;\nd. Security incidents;\ne. Updates or modifications; or\nf. Circumstances beyond KiaKia's reasonable control.",
-        "KiaKia reserves the right to introduce, modify, suspend or discontinue Platform features where reasonably necessary, subject to applicable law and any contractual obligations already undertaken.",
-        "Where material changes affect users, KiaKia shall take reasonable steps to communicate such changes."
-      ]
-    },
-    {
-      "number": 13,
-      "title": "INTELLECTUAL PROPERTY",
-      "paragraphs": [
-        "All intellectual property rights in the Platform, including its software, source code, interface design, logos, trademarks, branding, text, graphics and other proprietary materials, belong to KiaKia Limited or its relevant licensors.",
-        "Users are granted a limited, non-exclusive, non-transferable and revocable right to access and use the Platform for its intended purposes.",
-        "No user may reproduce, modify, distribute, reverse engineer, commercially exploit or otherwise misuse KiaKia's intellectual property without prior written permission, except as permitted by applicable law.",
-        "Vendors retain responsibility for ensuring that content, photographs, logos and product descriptions uploaded by them do not infringe third-party rights.",
-        "By submitting content to the Platform, vendors and other users grant KiaKia a limited licence to host, display, reproduce and use such content as reasonably necessary to operate, promote and improve the Platform, subject to applicable law and the relevant user's rights."
-      ]
-    },
-    {
-      "number": 14,
-      "title": "LIMITS ON OUR RESPONSIBILITY",
-      "paragraphs": [
-        "KiaKia operates as an intermediary marketplace connecting customers with independent vendors and delivery riders.",
-        "To the extent permitted by applicable law, KiaKia shall not be responsible for independent acts or omissions of vendors or riders that are outside KiaKia's control.",
-        "However, nothing in these Terms shall exclude or restrict KiaKia's responsibility for:\na. Its own negligence, fraud, misrepresentation or wilful misconduct;\nb. Its breach of contractual obligations;\nc. Its failure to comply with applicable statutory obligations;\nd. Liability that cannot lawfully be excluded or limited; or\ne. Any other liability imposed on KiaKia by applicable law.",
-        "KiaKia shall not be liable for indirect or consequential losses where such exclusion is permitted by law and the exclusion is reasonable in the circumstances.",
-        "Nothing in this clause shall deprive a consumer of rights or remedies provided under the Federal Competition and Consumer Protection Act 2018 or any other applicable legislation."
-      ]
-    },
-    {
-      "number": 15,
-      "title": "INDEMNIFICATION",
-      "paragraphs": [
-        "To the extent permitted by applicable law, a user who breaches these Terms, engages in unlawful conduct or infringes the rights of another person shall be responsible for losses, claims or liabilities directly arising from such conduct.",
-        "Any indemnification obligation shall be limited to losses reasonably attributable to the relevant user's breach or misconduct.",
-        "Nothing in this clause shall require a consumer to indemnify KiaKia for KiaKia's own negligence, breach of statutory duty, fraud or other liability that cannot lawfully be transferred to the consumer."
-      ]
-    },
-    {
-      "number": 16,
-      "title": "SUSPENSION AND TERMINATION",
-      "paragraphs": [
-        "KiaKia may suspend, restrict or terminate access to the Platform where:\na. A user materially breaches these Terms;\nb. There is reasonable suspicion of fraud or unlawful conduct;\nc. Continued access presents a security or safety risk;\nd. A user provides materially false information; or\ne. Suspension or termination is required by law or a competent authority.",
-        "Where reasonably practicable, KiaKia shall provide notice and an opportunity to address the relevant issue.",
-        "Users may discontinue their use of the Platform and request account closure through the available account management or support channels.",
-        "Termination shall not automatically extinguish outstanding payment obligations, accrued rights, pending disputes or other provisions intended to survive termination.",
-        "Any remaining wallet balances or outstanding transaction entitlements shall be addressed in accordance with applicable law and the relevant payment arrangements."
-      ]
-    },
-    {
-      "number": 17,
-      "title": "PRIVACY AND PERSONAL INFORMATION",
-      "paragraphs": [
-        "KiaKia's collection and processing of personal information is governed by its Privacy Policy.",
-        "By using the Platform, users acknowledge that their personal information may be processed for the purposes described in the Privacy Policy and in accordance with the Nigeria Data Protection Act 2023.",
-        "Users are encouraged to review the Privacy Policy before using the Platform."
-      ]
-    },
-    {
-      "number": 18,
-      "title": "FORCE MAJEURE",
-      "paragraphs": [
-        "KiaKia shall not be responsible for a failure or delay in performing an obligation to the extent that such failure or delay is caused by circumstances beyond its reasonable control.",
-        "Such circumstances may include natural disasters, acts of government, civil unrest, widespread network failures, epidemics, emergencies and other events that could not reasonably have been prevented.",
-        "KiaKia shall take reasonable steps to minimise the effects of such circumstances and resume affected services when reasonably practicable.",
-        "This clause shall not excuse obligations that have already accrued or liabilities that cannot lawfully be excluded."
-      ]
-    },
-    {
-      "number": 19,
-      "title": "GOVERNING LAW AND DISPUTE RESOLUTION",
-      "paragraphs": [
-        "These Terms shall be governed by and construed in accordance with the laws of the Federal Republic of Nigeria.",
-        "Where a dispute arises between a user and KiaKia, the parties shall first endeavour to resolve the matter through good-faith communication and KiaKia's available customer support or complaint resolution channels.",
-        "Where the dispute cannot be resolved amicably, either party may refer the matter to a court of competent jurisdiction in Nigeria.",
-        "Nothing in this clause shall prevent a consumer from approaching the Federal Competition and Consumer Protection Commission or another competent regulatory authority where appropriate."
-      ]
-    },
-    {
-      "number": 20,
-      "title": "GENERAL PROVISIONS",
-      "paragraphs": [
-        "20.1 Entire Agreement\nThese Terms, together with the Privacy Policy and any applicable supplementary agreements, constitute the agreement governing the use of the Platform.",
-        "20.2 Severability\nIf any provision of these Terms is declared invalid or unenforceable, the remaining provisions shall continue in force to the extent legally permissible.",
-        "20.3 Waiver\nFailure by KiaKia to enforce a provision of these Terms shall not constitute a waiver of its right to enforce that provision subsequently.",
-        "20.4 Assignment\nUsers shall not transfer their rights or obligations under these Terms without KiaKia's prior written consent.",
-        "KiaKia may assign its rights and obligations in connection with a lawful corporate restructuring or transfer of business, subject to applicable law.",
-        "20.5 Amendments\nKiaKia may revise these Terms from time to time. Updated Terms shall be published on the Platform with an appropriate revision date.",
-        "Where changes materially affect users' rights or obligations, reasonable notice shall be provided where required by law."
-      ]
-    },
-    {
-      "number": 21,
-      "title": "CONTACT US",
-      "paragraphs": [
-        "For enquiries, complaints, account-related issues or questions concerning these Terms, please contact:",
-        "KiaKia Limited\nRegistered Office: Road 2 Number 18 Oore-Ofe Community, Kobo, Osogbo, Osun State\nEmail: kiakia.nig@gmail.com\nTelephone: 09131994593\nWebsite: www.kiakia.ng"
+        "Contact support with the order details and the outcome sought. Kiakia will review the complaint and communicate its decision; you retain any right to seek a remedy from a competent authority or court. These Terms are governed by the laws of the Federal Republic of Nigeria."
       ]
     }
   ]

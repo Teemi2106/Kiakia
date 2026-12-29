@@ -1,0 +1,48 @@
+{
+  "subtitle": "KiaKia Limited · Policy for the website and application",
+  "sections": [
+    {
+      "number": 1,
+      "title": "Coverage and availability",
+      "paragraphs": [
+        "Delivery is available only where Kiakia, the vendor and a rider can serve the order. Availability may vary by location, vendor, hours and operational conditions. Contact KiaKia Limited at support@kiakia.ng or 0903 809 2912."
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Addresses, fees and estimates",
+      "paragraphs": [
+        "Provide an accurate, accessible delivery address and contact details before ordering. Delivery fees and any available estimate are shown as part of the order. Estimates depend on preparation, rider availability, traffic, weather and other conditions and are not guarantees."
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Preparation, collection and tracking",
+      "paragraphs": [
+        "The vendor prepares and hands the order to an assigned rider for collection. Rider assignment and availability may vary. Where tracking is available in the application, information is an estimate and may not reflect every event in real time."
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Handover",
+      "paragraphs": [
+        "At handover the customer provides the delivery confirmation code to the rider, who submits it through the application to verify delivery and close the order. The code verifies fulfilment. Under the intended settlement model, vendor settlement is independent of delivery confirmation. Do not share it before handover.",
+        "Be available at the delivery address and reachable using the contact details supplied. Check the order when reasonably possible and report a problem to Kiakia."
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Failed delivery and delays",
+      "paragraphs": [
+        "An incorrect address, inability to reach the customer, unsafe access or other circumstances may prevent delivery. Contact support promptly if details are wrong or a delivery is delayed. Kiakia will consider the circumstances and applicable law when deciding next steps; delivery or refund is not automatically guaranteed in every case."
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Missing or damaged orders",
+      "paragraphs": [
+        "Report non-delivery, missing items, damaged packaging or compromised food to Kiakia with the order details and any reasonably available evidence. Kiakia investigates complaints under the Returns and Refund Policy."
+      ]
+    }
+  ]
+}

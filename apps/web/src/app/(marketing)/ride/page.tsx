@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "Ride with KiaKia",
   alternates: { canonical: "/ride" },
   description:
-    "Deliver for KiaKia: accept the orders you want, ride short trips near you and earn the full delivery fee. The rider app is coming soon.",
+    "Deliver for KiaKia: accept the orders you want, ride short trips near you and earn for deliveries. The rider app is coming soon.",
 };
 
 const POINTS = [
@@ -31,8 +31,8 @@ const POINTS = [
   },
   {
     icon: Wallet,
-    title: "The delivery fee is yours",
-    body: "The full delivery fee on every order goes to the rider who delivers it.",
+    title: "Compensated by KiaKia",
+    body: "KiaKia engages and compensates riders separately through its operational processes.",
   },
 ] as const;
 

@@ -27,7 +27,10 @@ const COLUMNS = [
     links: [
       { label: "Support", href: "/support" },
       { label: "Privacy policy", href: "/privacy" },
-      { label: "Terms of service", href: "/terms" },
+      { label: "Terms of use", href: "/terms" },
+      { label: "Acceptable use policy", href: "/acceptable-use-policy" },
+      { label: "Shipping and delivery policy", href: "/shipping-and-delivery-policy" },
+      { label: "Returns and refund policy", href: "/returns-and-refund-policy" },
     ],
   },
 ] as const;
@@ -35,7 +38,7 @@ const COLUMNS = [
 const PRELAUNCH_COLUMNS = [
   { heading: "The first serving", links: [{ label: "Launch countdown", href: "/#ticket" }, { label: "Get a launch alert", href: "/#notify" }] },
   { heading: "Join KiaKia", links: [{ label: "Become a vendor", href: "/partner" }, { label: "Ride with KiaKia", href: "/ride" }] },
-  { heading: "Need a hand?", links: [{ label: "Support", href: "/support" }, { label: "Privacy policy", href: "/privacy" }, { label: "Terms of service", href: "/terms" }] },
+  { heading: "Need a hand?", links: [{ label: "Support", href: "/support" }, { label: "Privacy policy", href: "/privacy" }, { label: "Terms of use", href: "/terms" }, { label: "Acceptable use policy", href: "/acceptable-use-policy" }, { label: "Shipping and delivery policy", href: "/shipping-and-delivery-policy" }, { label: "Returns and refund policy", href: "/returns-and-refund-policy" }] },
 ] as const;
 
 export function Footer({ prelaunch = false }: { prelaunch?: boolean }) {

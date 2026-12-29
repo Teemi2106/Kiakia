@@ -24,10 +24,6 @@ const QUESTIONS = [
     q: "How do I know the kitchen is any good?",
     a: "Every vendor is checked before they can take a single order, and what you see is their real menu, their real prices and their live opening hours. Nothing you tap turns out to be closed.",
   },
-  {
-    q: "Is my money safe?",
-    a: "Payments are processed by Monnify. Vendors and riders are paid after delivery is confirmed with your delivery code.",
-  },
 ] as const;
 
 export function Faq() {

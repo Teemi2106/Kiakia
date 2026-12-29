@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   title: "Partner with KiaKia",
   alternates: { canonical: "/partner" },
   description:
-    "KiaKia puts your kitchen or shop in front of hungry customers, sends a rider for every order, and pays you when it is delivered.",
+    "KiaKia puts your kitchen or shop in front of hungry customers, sends a rider for every order, with vendor settlement independent of delivery confirmation.",
 };
 
 const BENEFITS = [
@@ -38,8 +38,8 @@ const BENEFITS = [
   },
   {
     icon: Wallet,
-    title: "Paid when it is delivered",
-    body: "The customer's payment is held safely until the order is handed over, then your share is released.",
+    title: "Vendor settlement",
+    body: "Your allocated proceeds are intended to be settled through the proposed payment split, independently of delivery confirmation.",
   },
 ] as const;
 
